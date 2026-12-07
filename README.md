@@ -35,17 +35,14 @@ readiness.
 Every change is written on the device first, so the app keeps working when the
 connection drops and syncs in the background when it returns.
 
-What you get:
-
-- **Offline-first capture.** Entries, audio, and reflections are saved on the
-  device before anything touches the network.
-- **Consent-aware lesson video.** Teaching-lesson capture requires explicit
-  per-recording consent.
-- **Course-scoped review.** Teachers see only what their course membership
-  exposes, and leave feedback timestamped against the audio.
-- **One typed sync contract.** Every resource change flows through a single
-  idempotent, owner-bound command endpoint.
-- **Private media by default.** Uploads are checksum-bound; downloads are
+- Entries, audio, and reflections are saved on the device before anything
+  touches the network.
+- Teaching-lesson capture requires explicit per-recording consent.
+- Teachers see only what their course membership exposes, and leave feedback
+  timestamped against the audio.
+- Every resource change flows through a single idempotent, owner-bound command
+  endpoint, which is one typed sync contract.
+- Media is private by default: uploads are checksum-bound; downloads are
   short-lived and authorized.
 
 This repository is the source for the iOS app and the server it syncs with. The
