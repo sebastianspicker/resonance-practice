@@ -1,5 +1,7 @@
 # Security policy
 
+> **This repository is archived.** It no longer accepts issues, pull requests or security reports, and no fixes will be released. You are welcome to fork it; see [ARCHIVE.md](ARCHIVE.md).
+
 Please report vulnerabilities through
 [GitHub private vulnerability reporting](https://github.com/sebastianspicker/resonance-practice/security/advisories/new)
 rather than a public issue.

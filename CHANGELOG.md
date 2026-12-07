@@ -3,6 +3,10 @@
 Notable changes, grouped by area and newest first. This project follows a
 lightweight version of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-07
+
+- Archived. The repository is no longer maintained; see ARCHIVE.md.
+
 ## Unreleased
 
 ### Fixed

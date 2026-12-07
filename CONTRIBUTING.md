@@ -1,5 +1,7 @@
 # Contributing to Resonance
 
+> **This repository is archived.** It no longer accepts issues, pull requests or security reports, and no fixes will be released. You are welcome to fork it; see [ARCHIVE.md](ARCHIVE.md).
+
 Thanks for taking a look. Resonance handles private practice records, so a few
 rules matter more than usual: preserve offline work, course authorization,
 account ownership, consent, and protected media. Never use real student records,

@@ -1,5 +1,7 @@
 # Resonance
 
+> **Archived research project.** This repository is no longer maintained and is provided "as is", without warranty or support. It was part of a research project on music-practice evidence and timestamped teacher feedback in instrumental teaching. **Alternatives:** [Modacity](https://apps.apple.com/us/app/-/id1351617981), [Practice Now!](https://apps.apple.com/au/app/practice-now/id1612123384). See [Alternatives](#alternatives).
+
 A music practice journal with timestamped teacher feedback.
 
 > _Claude was used to polish and proof-read the code and documentation of this repository._
@@ -16,13 +18,12 @@ the submissions they can see and leave timestamped feedback.
 <details>
 <summary>Status and limitations</summary>
 
-Resonance is an independent experimental project for offline music-practice
-records and timestamped teacher feedback. Developed independently alongside
-my main professional work. This early alpha supplies iOS and server source
-as a starting point for adaptation; there is no hosted service, signed
-build or support commitment. Production identity integration needs
-deployment-specific configuration and validation. Test your deployment,
-access controls and recovery procedures before relying on it.
+**Project status: archived research project.** Resonance was part of a research project on
+music-practice evidence and timestamped teacher feedback in instrumental teaching. It is no
+longer maintained and is provided "as is". The iOS and server source remain as a starting
+point for adaptation; there is no hosted service or signed build. Review and test it before
+reuse, including your deployment, access controls and recovery procedures. Responsibility
+for adapting it lies with you.
 
 **Disclaimer.** Recording and feedback features do not grant consent to
 capture or share student or teacher media. You are responsible for
@@ -202,6 +203,15 @@ loopback `resonance_test` database. Review the safety requirements in
   boundaries.
 - [Contributing](CONTRIBUTING.md), [support](SUPPORT.md), and
   [releasing](docs/RELEASING.md): project workflows and scope.
+
+## Alternatives
+
+These apps are maintained and cover practice tracking and teacher-student review.
+
+| Project | What it is | Type | Link |
+| --- | --- | --- | --- |
+| Modacity | Practice tracking and deliberate-practice app | commercial | <https://apps.apple.com/us/app/-/id1351617981> |
+| Practice Now! | Teacher-student practice and review app | commercial | <https://apps.apple.com/au/app/practice-now/id1612123384> |
 
 ## License
 

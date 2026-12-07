@@ -1,5 +1,7 @@
 # Support
 
+> **This repository is archived.** It no longer accepts issues, pull requests or security reports, and no fixes will be released. You are welcome to fork it; see [ARCHIVE.md](ARCHIVE.md).
+
 Resonance is a source-only project for contributors and evaluators. It does not
 include a hosted service, production SSO integration, deployment support, or a
 support SLA.
