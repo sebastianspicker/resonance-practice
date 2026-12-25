@@ -15,8 +15,7 @@ struct EntryResponse: Decodable {
     let consentConfirmedAt: Date?
     let consentScope: String?
     let captureProfile: String?
-    // swiftlint:disable:next unused_declaration
-    let captureMarkers: [CaptureMarkerResponse]? // Decoded server field, not yet consumed.
+    let captureMarkers: [CaptureMarkerResponse]?
     let artifacts: [ArtifactResponse]?
     let createdAt: Date?
     let updatedAt: Date?
@@ -43,6 +42,12 @@ struct ReviewQueueEntry: Decodable {
     let captureProfile: String?
     let captureMarkerCount: Int?
     let artifacts: [ArtifactResponse]
+    let durationSeconds: Int?
+    let tags: [String]?
+    let status: String?
+    let updatedAt: Date?
+    /// Needed to delete the entry: the server refuses if it changed since.
+    let version: Int?
 }
 
 struct FeedbackResponse: Decodable {
@@ -64,7 +69,6 @@ struct MarkerResponse: Decodable {
 
 struct CaptureMarkerResponse: Decodable {
     // swiftlint:disable unused_declaration
-    // Decoded server fields; the client does not consume capture markers from responses yet.
     let id: String
     let entryId: String
     let artifactId: String

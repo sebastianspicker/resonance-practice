@@ -1,27 +1,69 @@
 import Foundation
+import SwiftData
 import UIKit
 
 // Drives owner-scoped queue lifecycle, background execution, and ready-work retrieval.
 
 @MainActor
 extension SyncManager {
-    /// Enqueues durable, versioned work for a later sync pass.
-    func enqueue(type: SyncTaskType, payload: OutboxPayload) {
-        guard let ownerId = authorizedOwner() else {
-            Self.logger.error("Refusing to enqueue sync work without a verified authenticated owner")
+    /// Queues durable work and starts a sync pass. Returns false when nothing was queued.
+    ///
+    /// Work belongs to the owner of the local data. It is queued even if the session has just ended, for
+    /// example while recording, and waits until the same person signs in again.
+    @discardableResult
+    func enqueue(type: SyncTaskType, payload: OutboxPayload) -> Bool {
+        guard let ownerId = localDataOwner() else {
+            Self.logger.error("Refusing to enqueue sync work without a verified local owner")
             updateQueueMetrics()
-            return
+            return false
         }
-        store.enqueue(type: type, payload: payload, ownerId: ownerId)
+        let queued = store.enqueue(type: type, payload: payload, ownerId: ownerId)
         updateQueueMetrics()
+        if queued { scheduleProcessing() }
+        return queued
     }
 
-    /// Drops queued upload work for a local artifact the user discarded before it synced.
-    /// False while the upload is in flight; the caller must then keep the artifact.
-    func discardQueuedUpload(artifactID: String) -> Bool {
-        let discarded = store.discardWork(forArtifactID: artifactID)
+    /// The owner of the local data, unless someone else is signed in.
+    private func localDataOwner() -> String? {
+        guard let owner = try? verifiedOwner(), !owner.isEmpty else { return nil }
+        guard let session = authManager.session else { return owner }
+        return session.userId == owner ? owner : nil
+    }
+
+    /// Restores missing queue items and starts sending. Call it once the profile is ready to use.
+    func resumeAfterActivation() {
+        guard startsAutomatically, let ownerId = authorizedOwner() else { return }
+        store.repairMissingWork(ownerId: ownerId)
         updateQueueMetrics()
-        return discarded
+        scheduleProcessing()
+    }
+
+    /// Starts one pass soon. Triggers that arrive together share it, and a trigger that is due earlier
+    /// replaces a later one.
+    func scheduleProcessing(after delay: Duration? = nil) {
+        guard startsAutomatically else { return }
+        scheduledPass?.cancel()
+        let delay = delay ?? triggerDelay
+        scheduledPass = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            await self?.processQueue()
+        }
+    }
+
+    func observeConnectivity() {
+        connectivitySubscription = networkMonitor.$isOnline
+            .removeDuplicates()
+            .dropFirst()
+            .filter { $0 }
+            .sink { [weak self] _ in self?.scheduleProcessing() }
+    }
+
+    /// Wakes up when the next postponed item is due.
+    private func scheduleNextDuePass() {
+        guard networkMonitor.isOnline, let ownerId = authorizedOwner(),
+              let due = store.nextDueDate(ownerId: ownerId) else { return }
+        let start = max(due, pausedUntil ?? due)
+        scheduleProcessing(after: max(.seconds(start.timeIntervalSinceNow), triggerDelay))
     }
 
     func retryFailedItems() {
@@ -31,12 +73,129 @@ extension SyncManager {
         }
         store.resetAllFailed(ownerId: ownerId)
         updateQueueMetrics()
+        scheduleProcessing()
+    }
+
+    /// Takes a submission back while it waits or after it failed. False once the server may have it.
+    func withdrawSubmission(entryID: String) -> Bool {
+        guard let ownerId = localDataOwner(), let items = try? store.items(ownerId: ownerId) else { return false }
+        let submissions = items.filter {
+            $0.taskType == .submitEntry && store.decodedPayload(for: $0)?.entryID == entryID
+        }
+        guard submissions.allSatisfy({ $0.queueStatus != .processing && $0.sentCommandJSON == nil }) else {
+            return false
+        }
+        submissions.forEach(store.delete)
+        if let entry = try? store.fetchEntry(id: entryID), entry.kind == .teachingLesson {
+            store.withdrawLessonWork(of: entry, items: items)
+        }
+        store.save()
+        updateQueueMetrics()
+        return true
+    }
+
+    /// Gives up on one failed change. An edited entry goes back to the server's copy, because its text
+    /// would otherwise differ from what the teachers read. That needs a connection.
+    func discardFailedItem(_ item: SyncQueueItem) async throws {
+        guard item.canBeDiscarded, item.ownerId == localDataOwner() else { return }
+        if item.taskType == .updateEntry, let entryID = item.entryID, let entry = try? store.fetchEntry(id: entryID) {
+            try await reloadServerCopy(of: entry)
+        } else if item.taskType == .submitEntry, let entryID = item.entryID,
+                  let entry = try? store.fetchEntry(id: entryID) {
+            try await discardSubmission(item, of: entry)
+        } else {
+            store.discard(item)
+            updateQueueMetrics()
+        }
+    }
+
+    /// The answer to a submission may have been lost, so the server says whether it has it.
+    private func discardSubmission(_ item: SyncQueueItem, of entry: LocalPracticeEntry) async throws {
+        if item.sentCommandJSON != nil {
+            let entryID = entry.id
+            let response = try await authManager.withAccessToken { [apiClient] token in
+                try await apiClient.fetchEntry(accessToken: token, entryId: entryID)
+            }
+            guard item.modelContext != nil, item.queueStatus == .failed else { return }
+            guard response.status == EntryStatus.draft.rawValue else { return try await reloadServerCopy(of: entry) }
+            item.sentCommandJSON = nil
+        }
+        _ = withdrawSubmission(entryID: entry.id)
+    }
+
+    func hasFailedChange(of entry: LocalPracticeEntry) -> Bool { store.hasFailedChange(entryID: entry.id) }
+
+    /// Sends a recording again, also when its earlier transfer is no longer queued.
+    func retryRecording(_ artifact: LocalArtifact) {
+        let isQueued = (try? store.items(ownerId: localDataOwner() ?? ""))?.contains { $0.artifactID == artifact.id }
+        if isQueued != true {
+            artifact.uploadState = .pending
+            artifact.syncPhase = .queued
+            enqueue(type: .syncArtifact, payload: .artifact(.init(artifactId: artifact.id, baseVersion: nil)))
+        }
+        retryFailedItems()
+    }
+
+    /// Deletes an entry of the signed-in student here and on the server. A running upload is stopped
+    /// first, because its late answer would write to deleted records.
+    func deleteEntry(
+        _ entry: LocalPracticeEntry, modelContext: ModelContext, additionalOwnedMediaPaths: [String] = []
+    ) async throws {
+        if isProcessingQueue { await cancelAndWaitForProcessing() }
+        _ = try EntryDeletionCoordinator.delete(
+            entry: entry, modelContext: modelContext, ownerId: localDataOwner(),
+            additionalOwnedMediaPaths: additionalOwnedMediaPaths
+        )
+        updateQueueMetrics()
+        scheduleProcessing()
+    }
+
+    /// Deletes submitted or reviewed work of a student. Only teachers of the course may, and the server
+    /// checks it again. There is no local copy, so the queue item is all that remains here.
+    @discardableResult
+    func deleteSubmission(entryID: String, version: Int) -> Bool {
+        // A failed earlier request names an older version.
+        keepSubmission(entryID: entryID)
+        return enqueue(type: .deleteEntry, payload: .deletion(.init(entryId: entryID, baseVersion: version)))
+    }
+
+    /// Drops a deletion that failed. The submission stays on the server.
+    func keepSubmission(entryID: String) {
+        guard let items = try? store.items(ownerId: localDataOwner() ?? "") else { return }
+        for item in items where item.taskType == .deleteEntry && item.queueStatus == .failed && item.entryID == entryID {
+            store.discard(item)
+        }
+        updateQueueMetrics()
+    }
+
+    /// Removes a recording from a draft, or withdraws a video from a submission. The server is told as
+    /// well: teachers must not see the video any more, and an unfinished upload would block a submission.
+    func discardRecording(_ artifact: LocalArtifact, from entry: LocalPracticeEntry, modelContext: ModelContext) async throws {
+        if !store.discardWork(forArtifactID: artifact.id) {
+            await cancelAndWaitForProcessing()
+            _ = store.discardWork(forArtifactID: artifact.id)
+        }
+        let artifactID = artifact.id
+        let path = artifact.localPath
+        entry.captureMarkers.filter { $0.artifactId == artifactID }.forEach(modelContext.delete)
+        entry.captureMarkers.removeAll { $0.artifactId == artifactID }
+        entry.artifacts.removeAll { $0.id == artifactID }
+        modelContext.delete(artifact)
+        try modelContext.save()
+        if !path.isEmpty { FileStore.deleteFileIfExists(atPath: path) }
+        if entry.serverVersion != nil {
+            let type: SyncTaskType = entry.status == .draft ? .discardArtifact : .withdrawVideo
+            enqueue(type: type, payload: .discard(.init(entryId: entry.id, artifactId: artifactID)))
+        }
+        updateQueueMetrics()
+        scheduleProcessing()
     }
 
     /// Invalidates any in-flight response before a profile/account transition.
     /// The next response check will leave the old account's local data untouched.
     /// Advances the generation so responses started for an old profile cannot mutate current data.
     func invalidateProcessing() {
+        scheduledPass?.cancel()
         activeProcessingTask?.cancel()
         processingGeneration &+= 1
         store.resetStuckProcessing()
@@ -68,6 +227,7 @@ extension SyncManager {
         activeProcessingTask = task
         await task.value
         activeProcessingTask = nil
+        if !task.isCancelled { scheduleNextDuePass() }
     }
 
     private func runQueuePasses() async {
@@ -113,9 +273,8 @@ extension SyncManager {
             endBackgroundTask(generation: backgroundTaskGeneration)
         }
 
-        await authManager.refreshIfNeeded()
-        guard isProcessingCurrent(currentProcessingGeneration, ownerId: ownerId),
-              authManager.session?.accessToken != nil else { return }
+        guard await passAccessToken(
+            ownerId: ownerId, processingGeneration: currentProcessingGeneration) != nil else { return }
         guard let items = fetchReadyItems(ownerId: ownerId) else { return }
         await process(items: items, ownerId: ownerId, processingGeneration: currentProcessingGeneration)
         guard isProcessingCurrent(currentProcessingGeneration, ownerId: ownerId) else { return }

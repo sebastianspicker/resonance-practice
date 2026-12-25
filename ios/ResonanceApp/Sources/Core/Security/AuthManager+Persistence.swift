@@ -6,6 +6,10 @@ import os
 extension AuthManager {
   static let logger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "resonance", category: "AuthManager")
+  static var unverifiedCredentialsMessage: String {
+    String(localized: "Your saved sign-in could not be read. Unlock the device, restart the app and sign in again.")
+  }
+
   /// Installed-alpha persisted-data migration boundary for predecessor credential records.
   static let legacySessionKeys = [
     "accessToken", "refreshToken", "userId", "displayName", "globalRole"
@@ -37,7 +41,7 @@ extension AuthManager {
       } catch {
         Self.logger.fault("Failed auth persistence rollback: \(error.localizedDescription)")
         self.session = nil
-        self.authError = "Sign-in blocked: local credential state could not be verified."
+        self.authError = Self.unverifiedCredentialsMessage
         throw AuthSessionPersistenceError.rollbackFailed
       }
       throw persistenceError
@@ -52,7 +56,7 @@ extension AuthManager {
     do { try clearUncertainSessionPersistence() } catch {
       Self.logger.fault(
         "Failed to recover uncertain auth persistence: \(error.localizedDescription)")
-      authError = "Sign-in blocked: local credential state could not be verified."
+      authError = Self.unverifiedCredentialsMessage
     }
   }
 

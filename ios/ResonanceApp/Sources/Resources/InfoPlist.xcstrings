@@ -1,0 +1,40 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Films teaching lessons. A video stays on this device until you submit it to your course."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmt Unterricht. Ein Video bleibt auf diesem Gerät, bis du es in deinem Kurs einreichst."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records your practice and the sound of lesson videos. Only you can hear a recording until you submit it."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimmt dein Üben und den Ton von Unterrichtsvideos auf. Eine Aufnahme hörst nur du, bis du sie einreichst."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

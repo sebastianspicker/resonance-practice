@@ -12,6 +12,7 @@ struct MainSplitView: View {
   @EnvironmentObject var errorReporter: ErrorReporter
   @Environment(\.capturePresentation) var capturePresentation
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.horizontalSizeClass) var horizontalSizeClass
   @State private var wasInBackground = false
   @Query(sort: \LocalCourse.title) var courses: [LocalCourse]
   @State var selectionId: String?
@@ -20,6 +21,8 @@ struct MainSplitView: View {
   @State var showSettings = false
   @State var showQueue = false
   @State var isRefreshing = false
+  /// The last attempt to load the courses did not work, so an empty list says nothing.
+  @State var coursesFailed = false
   @State var refreshGeneration = 0
 #if RESONANCE_SCREENSHOTS
   @Query(sort: \LocalPracticeEntry.practiceDate, order: .reverse) var allEntries:
@@ -39,14 +42,19 @@ struct MainSplitView: View {
     .sheet(isPresented: $showExport) { ExportView(courseId: selectedCourse?.id) }
     .sheet(isPresented: $showSettings) {
       SettingsView(
+        signOut: { await appState.signOutKeepingLocalData() },
         signOutAndDeleteLocalData: { await appState.signOutAndDeleteLocalData() },
         demoData: demoDataActions
       )
     }
     .sheet(isPresented: $showQueue) { SyncQueueView() }
     .onOpenURL(perform: handleOpenURL)
+    .environment(\.refreshCourses) { await refreshCourses() }
     .task {
-      if courses.isEmpty { await refreshCourses() }
+      selectOnlyCourse()
+      // Without this, a cold start would show yesterday's status and no new feedback.
+      if !capturePresentation, networkMonitor.isOnline { await refreshCourses(reportingErrors: courses.isEmpty) }
+      selectOnlyCourse()
 #if RESONANCE_SCREENSHOTS
       applyScreenshotRoutingIfNeeded()
 #endif
@@ -87,7 +95,15 @@ struct MainSplitView: View {
     }
   }
 
+  /// Skips a choice that is none: a single course opens at once, and an iPad never starts empty.
+  private func selectOnlyCourse() {
+    guard !capturePresentation, selectedCourse == nil, let first = courses.first,
+      courses.count == 1 || horizontalSizeClass == .regular
+    else { return }
+    selectionId = first.id
+  }
+
   private func usesTeacherWorkspace(at width: CGFloat) -> Bool {
-    width >= AppTheme.compactBreakpoint && selectedCourse?.roleInCourse == "teacher"
+    width >= AppTheme.reviewWorkspaceWidth && selectedCourse?.roleInCourse == "teacher"
   }
 }

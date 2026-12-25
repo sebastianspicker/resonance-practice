@@ -3,200 +3,139 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="A music practice journal with timestamped teacher feedback. Presentation-only demo using sanitized mock data."
+      content="Music students record practice, submit it to a course, and get feedback at exact places in the recording. Browser demo with mock data."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Resonance demo" />
+    <meta
+      property="og:description"
+      content="Practice recordings with teacher feedback at exact places. Browser demo with mock data."
     />
     <link rel="canonical" href="https://sebastianspicker.github.io/resonance-practice/" />
-    <title>Resonance · Studio Edition demo</title>
+    <title>Resonance demo</title>
+    <link rel="icon" href="./brand/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="./brand/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
     <script src="./demo.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#content-panel">Skip to current entry</a>
+    <a class="skip-link" href="#app">Skip to the demo</a>
 
-    <main class="product-demo" id="workspace">
-      <header class="app-header">
-        <a class="brand" href="#workspace" aria-label="Resonance demo home">
-          <svg class="brand-mark" viewBox="0 0 52 30" aria-hidden="true">
-            <rect x="1" y="11" width="4" height="8" rx="2"></rect>
-            <rect x="8" y="8" width="4" height="14" rx="2"></rect>
-            <rect x="15" y="4" width="4" height="22" rx="2"></rect>
-            <rect x="22" y="1" width="4" height="28" rx="2"></rect>
-            <rect x="29" y="5" width="4" height="20" rx="2"></rect>
-            <rect x="36" y="8" width="4" height="14" rx="2"></rect>
-            <rect x="43" y="11" width="4" height="8" rx="2"></rect>
-          </svg>
-          <span>Resonance</span>
-        </a>
+    <header class="site-header">
+      <h1 class="brand">
+        <img src="./brand/mark.svg" width="28" height="34" alt="" />
+        <span>Resonance</span>
+      </h1>
 
-        <div class="role-switch" role="group" aria-label="Choose demo role">
-          <button class="role-button is-active" type="button" data-role="student" aria-pressed="true">
-            Student
-          </button>
-          <button class="role-button" type="button" data-role="teacher" aria-pressed="false">
-            Teacher
-          </button>
-        </div>
+      <div class="role-switch" role="group" aria-label="Choose demo role">
+        <button type="button" data-role="student" aria-pressed="true">Student</button>
+        <button type="button" data-role="teacher" aria-pressed="false">Teacher</button>
+      </div>
 
-        <div class="header-actions">
-          <a class="quiet-link" href="#screenshots">Screenshots</a>
-          <button class="quiet-button" id="reset-demo" type="button">Reset demo</button>
-          <a class="quiet-link" href="https://github.com/sebastianspicker/resonance-practice">Source</a>
-        </div>
-      </header>
+      <div class="header-actions">
+        <a href="#screenshots">Screenshots</a>
+        <button id="reset-demo" type="button">Reset demo</button>
+        <a href="https://github.com/sebastianspicker/resonance-practice">Source</a>
+      </div>
+    </header>
 
-      <aside class="simulation-boundary" aria-label="Simulation boundary">
-        <span class="boundary-dot" aria-hidden="true"></span>
-        <p>
-          <strong>Every command is simulated.</strong> This presentation-only page uses sanitized
-          mock data and does not connect to an account, API, database, microphone, camera, or storage service.
-          Nothing leaves this browser.
-        </p>
-      </aside>
+    <main>
+      <p class="simulation-boundary">
+        <strong>Every command is simulated.</strong> This presentation-only page uses sanitized
+        mock data and does not connect to an account, API, database, microphone, camera, or storage service.
+        Nothing leaves this browser.
+      </p>
 
-      <section class="app-shell" aria-label="Interactive Resonance product demo">
-        <aside class="sidebar" aria-label="Course and work queue">
-          <div class="course-header">
-            <div>
-              <span class="caps-label">Mock University</span>
-              <h1>Piano Studio I</h1>
-            </div>
-            <span class="course-count" id="course-count">4 entries</span>
-          </div>
-
-          <div id="sidebar-content"></div>
-
-          <footer class="account-footer">
-            <span class="avatar" id="persona-initials" aria-hidden="true">LS</span>
-            <div>
-              <strong id="persona-name">Lea Sommer</strong>
-              <span id="sync-summary">Offline · 2 items waiting</span>
-            </div>
-            <button class="icon-button" id="sync-command" type="button" aria-label="Simulate sync now">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 7h-5V2M4 17h5v5M19 12a7 7 0 0 0-12-5L4 10M5 12a7 7 0 0 0 12 5l3-3"></path>
-              </svg>
-            </button>
-          </footer>
-        </aside>
-
-        <section class="content-panel" id="content-panel" aria-live="polite"></section>
+      <section class="app" id="app" aria-label="Interactive Resonance demo" data-view="list" tabindex="-1">
+        <div class="list-pane" id="list-pane"></div>
+        <div class="detail-pane" id="detail-pane"></div>
+        <noscript><p class="pane-text">The interactive demo needs JavaScript.</p></noscript>
       </section>
 
       <section class="screenshot-tour" id="screenshots" aria-labelledby="screenshot-tour-title">
         <header class="tour-head">
-          <span class="caps-label">App screenshot tour</span>
-          <h2 id="screenshot-tour-title">Inside the native app</h2>
+          <h2 id="screenshot-tour-title">Screenshots of the iOS app</h2>
           <p>
-            The page above is a browser simulation. These images are the real
-            iOS app running in a simulator against the deterministic demo
-            fixture, so no student data or recordings are shown. The
+            The demo above is a browser simulation. These images show the iOS app running in a
+            simulator with the demo fixture, so they contain no student data. The
             <a href="https://github.com/sebastianspicker/resonance-practice#screenshot-tour">README</a>
-            carries the same tour.
+            shows them too.
           </p>
         </header>
 
         <ul class="shot-grid">
           <li>
             <figure>
-              <img src="./screenshots/iphone-prepare.png" width="1179" height="2556" loading="lazy" alt="Prepare screen: a practice entry with course, entry type, date, practice goal, duration, and tags, plus Record audio and Save draft buttons." />
-              <figcaption><strong>Prepare</strong>Set the goal, entry type, and optional tags.</figcaption>
+              <img src="./screenshots/iphone-prepare.png" width="1179" height="2556" loading="lazy" alt="New entry with the steps Goal, Recording and Submission, a text field for the goal, and rows for kind, date, minutes and tags." />
+              <figcaption><strong>Goal</strong> Set the goal and optional details before recording.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-record-permission.png" width="1179" height="2556" loading="lazy" alt="Record screen showing that microphone access is needed and that the draft is saved." />
-              <figcaption><strong>Record</strong>Microphone denial keeps the saved draft.</figcaption>
+              <img src="./screenshots/iphone-record-permission.png" width="1179" height="2556" loading="lazy" alt="Recording step, ready to record, with a clock at 0:00, the microphone level and the button Start recording." />
+              <figcaption><strong>Recording</strong> A large clock and the microphone level. Everything is saved on the device first.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-reflect.png" width="1179" height="2556" loading="lazy" alt="Reflect screen with audio playback, a seek slider, and a reflection field." />
-              <figcaption><strong>Reflect</strong>Play the take, scrub, and note what to work on.</figcaption>
+              <img src="./screenshots/iphone-reflect.png" width="1179" height="2556" loading="lazy" alt="Recording with timeline and play button above a text field titled What did you notice." />
+              <figcaption><strong>Reflection</strong> Listen to the recording and note what you noticed.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-queued.png" width="1179" height="2556" loading="lazy" alt="Queued screen stating the entry is saved and waiting for a connection." />
-              <figcaption><strong>Queue</strong>The entry waits in the local outbox until it can sync.</figcaption>
+              <img src="./screenshots/iphone-queued.png" width="1179" height="2556" loading="lazy" alt="Screen titled Waiting for a connection, with a clock symbol, the goal, the recording and the reflection." />
+              <figcaption><strong>Waiting to send</strong> Offline, the entry waits on the device, and the teachers cannot see it yet.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-review.png" width="1179" height="2556" loading="lazy" alt="Offline final-review screen showing the goal, privacy, and submission finality." />
-              <figcaption><strong>Final review</strong>Recipient, privacy, and finality before submitting.</figcaption>
+              <img src="./screenshots/iphone-review.png" width="1179" height="2556" loading="lazy" alt="Screen titled Ready to submit, with goal, recording, reflection and a note that the device is offline." />
+              <figcaption><strong>Before submitting</strong> Check goal, recording and reflection once more, also offline.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-submitted.png" width="1179" height="2556" loading="lazy" alt="Submitted confirmation listing recording uploaded, submission confirmed, and teacher availability." />
-              <figcaption><strong>Submitted</strong>Confirmation driven by the real entry state.</figcaption>
+              <img src="./screenshots/iphone-submitted.png" width="1179" height="2556" loading="lazy" alt="Screen titled Submitted, saying that the teachers of the course can see the entry now." />
+              <figcaption><strong>Submitted</strong> The teachers of the course can see the entry.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/ipad-reflect.png" width="1640" height="2360" loading="lazy" alt="iPad split view showing the course sidebar and the reflect step." />
-              <figcaption><strong>iPad</strong>The same flow in the split-view course shell.</figcaption>
+              <img src="./screenshots/iphone-feedback.png" width="1179" height="2556" loading="lazy" alt="Entry with feedback: mark A on the timeline at 0:22 and the same letter next to the note Timing slips here." />
+              <figcaption><strong>Feedback</strong> A lettered mark stands on the timeline and beside the teacher’s note. Tapping it plays from there.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-reflect-dark.png" width="1179" height="2556" loading="lazy" alt="Reflect screen in dark appearance." />
-              <figcaption><strong>Dark appearance</strong>State stays legible without relying on color.</figcaption>
+              <img src="./screenshots/ipad-review.png" width="1640" height="2360" loading="lazy" alt="iPad with the course list on the left and a student’s submission with recording, reflection and feedback form on the right." />
+              <figcaption><strong>Teacher’s review</strong> Status, comment and marks for a student’s recording.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-reflect-large-text.png" width="1179" height="2556" loading="lazy" alt="Reflect screen at an accessibility text size." />
-              <figcaption><strong>Larger text</strong>Layouts reflow with Dynamic Type.</figcaption>
+              <img src="./screenshots/ipad-reflect.png" width="1640" height="2360" loading="lazy" alt="iPad with the list of courses and tools on the left and the reflection step on the right." />
+              <figcaption><strong>iPad</strong> Courses beside the current entry.</figcaption>
             </figure>
           </li>
           <li>
             <figure>
-              <img src="./screenshots/iphone-review-online.png" width="1179" height="2556" loading="lazy" alt="Final-review screen with an online connectivity indicator." />
-              <figcaption><strong>Final review, online</strong>The screen names the current connectivity state.</figcaption>
+              <img src="./screenshots/iphone-reflect-dark.png" width="1179" height="2556" loading="lazy" alt="The reflection step in dark appearance." />
+              <figcaption><strong>Dark appearance</strong> The reflection step in dark mode.</figcaption>
+            </figure>
+          </li>
+          <li>
+            <figure>
+              <img src="./screenshots/iphone-reflect-large-text.png" width="1179" height="2556" loading="lazy" alt="The reflection step with a large accessibility text size; long words wrap." />
+              <figcaption><strong>Larger text</strong> Text wraps instead of being cut off.</figcaption>
             </figure>
           </li>
         </ul>
       </section>
     </main>
-
-    <dialog class="capture-dialog" id="capture-dialog" aria-labelledby="capture-title">
-      <form method="dialog" class="capture-surface">
-        <div class="capture-head">
-          <div>
-            <span class="caps-label stage-label">Practice capture</span>
-            <h2 id="capture-title">Record a private practice note</h2>
-          </div>
-          <button class="stage-icon-button" value="close" aria-label="Close capture">×</button>
-        </div>
-
-        <div class="capture-stage" id="capture-stage">
-          <span class="capture-timer" id="capture-timer">0:00</span>
-          <div class="live-waveform" id="live-waveform" aria-label="Simulated audio level"></div>
-          <p id="capture-state">Ready to record</p>
-        </div>
-
-        <label class="consent-control" id="consent-control">
-          <input id="consent-checkbox" type="checkbox" />
-          <span>
-            I have permission from everyone present. Lesson video is never captured without this
-            explicit consent.
-          </span>
-        </label>
-
-        <div class="capture-actions">
-          <button class="secondary-stage-button" id="capture-marker" type="button" disabled>
-            Add marker
-          </button>
-          <button class="primary-stage-button" id="capture-toggle" type="button" disabled>
-            Start recording
-          </button>
-        </div>
-      </form>
-    </dialog>
 
     <p class="sr-status" id="demo-status" role="status" aria-live="polite"></p>
   </body>

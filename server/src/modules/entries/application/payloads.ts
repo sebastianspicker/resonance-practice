@@ -150,7 +150,11 @@ export function parseCaptureMarkers(value: unknown) {
         max: limits.maxMarkerTimeSeconds,
       }),
       kind: requireEnum(marker.kind, `payload.markers[${index}].kind`, CAPTURE_MARKER_KINDS),
-      note: parseNullableString(marker.note, `payload.markers[${index}].note`),
+      note: parseNullableString(
+        marker.note,
+        `payload.markers[${index}].note`,
+        limits.maxMarkerTextLength
+      ),
     };
   });
   if (new Set(markers.map((marker) => marker.id)).size !== markers.length) {
@@ -175,8 +179,9 @@ function parseNullableDuration(value: unknown): number | null {
   });
 }
 
-function parseNullableString(value: unknown, name: string): string | null {
-  return value === undefined || value === null ? null : requireString(value, name);
+function parseNullableString(value: unknown, name: string, max?: number): string | null {
+  if (value === undefined || value === null) return null;
+  return max === undefined ? requireString(value, name) : requireString(value, name, { max });
 }
 
 function parseNullableDate(value: unknown, name: string): Date | null {

@@ -12,6 +12,8 @@ Before proposing a release:
 3. Run `./scripts/ci-local.sh --with-docker` when its environment is available,
    following the prerequisites and database safeguards in
    [Development](./DEVELOPMENT.md), or record the exact lanes you did not run.
+   That script also runs the private server tests when they are present, and
+   says so when they are not.
 4. Run `node scripts/validate-public-docs.mjs` after documentation changes.
 5. Review the diff for secrets, private media, generated output, and stale route
    or source-path references.

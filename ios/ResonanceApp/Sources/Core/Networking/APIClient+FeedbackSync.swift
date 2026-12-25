@@ -42,13 +42,14 @@ extension APIClient {
       let durationSeconds: Int
       let sizeBytes: Int
       let checksumSha256: String
+      let consentConfirmedAt: Date?
       let baseVersion: Int
     }
     let body = Body(
       operationId: request.operationId, entryId: request.entryId, artifactId: request.artifact.id,
       type: request.artifact.type.rawValue, durationSeconds: request.artifact.durationSeconds,
       sizeBytes: request.sizeBytes, checksumSha256: request.checksumSha256,
-      baseVersion: request.baseVersion)
+      consentConfirmedAt: request.consentConfirmedAt, baseVersion: request.baseVersion)
     return try await send(
       url: ServiceConfiguration.apiV1URL(path: "artifact-sessions"), method: "POST", body: body,
       accessToken: accessToken)

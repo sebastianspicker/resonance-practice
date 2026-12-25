@@ -3,102 +3,101 @@ import SwiftData
 
 extension EntryDetailView {
   func submitEntry() {
-    guard entry.status == .draft, authManager.session?.userId == entry.studentId else { return }
-    guard !usesGuidedPractice || canEditPractice else { return }
-    guard !entry.artifacts.isEmpty else {
-      reportSubmissionError("At least one recording is required before submitting.")
+    guard canEditPractice, authManager.session?.userId == entry.studentId else { return }
+    if let problem = submissionProblem() {
+      reportSubmissionError(problem)
       return
     }
-    guard prepareTeachingLessonSubmission() else { return }
-    if let artifactError = submissionArtifactError() {
-      reportSubmissionError(artifactError)
+    // A change that was given up goes first, or the teachers would read an older text.
+    if entry.modelContext != nil, syncManager.hasFailedChange(of: entry) { syncManager.retryFailedItems() }
+    if entry.kind == .teachingLesson { enqueueLesson() }
+    guard saveEntryChanges() else { return }
+    guard syncManager.enqueue(type: .submitEntry, payload: .entry(.init(entryId: entry.id))) else {
+      reportSubmissionError(String(localized: "The submission could not be saved. Sign in again and retry."))
       return
     }
-    do { try modelContext.save() } catch {
-      errorReporter.report(error)
+    practiceStage = .receipt
+  }
+
+  /// Takes a submission back that has not left the device or that failed.
+  func returnToDraft() {
+    guard syncManager.withdrawSubmission(entryID: entry.id) else {
+      reportSubmissionError(String(localized: "The submission is already on its way and cannot be taken back."))
       return
     }
-    syncManager.enqueue(type: .submitEntry, payload: .entry(.init(entryId: entry.id)))
-    if usesGuidedPractice { practiceStage = .receipt }
+    practiceError = nil
+    practiceStage = .check
   }
 
-  func prepareTeachingLessonSubmission() -> Bool {
-    guard entry.kind == .teachingLesson else { return true }
-    guard entry.consentConfirmedAt != nil, entry.consentScope != nil else {
-      reportSubmissionError(
-        "Confirm private course review before submitting this teaching lesson.")
-      return false
+  private func submissionProblem() -> String? {
+    if syncManager.conflictedEntryIDs.contains(entry.id) {
+      return SyncErrorText.message(for: SyncErrorCode.versionConflict)
     }
-    let videos = entry.artifacts.filter { $0.type == .video }
-    guard !videos.isEmpty else {
-      reportSubmissionError("Film or import a lesson video before submitting this teaching lesson.")
-      return false
+    if entry.kind == .teachingLesson {
+      guard entry.consentConfirmedAt != nil, entry.consentScope != nil else {
+        return String(localized: "Confirm first that everyone in the recording agrees.")
+      }
+      guard entry.artifacts.contains(where: { $0.type == .video }) else {
+        return String(localized: "Film or import a lesson video before submitting.")
+      }
     }
-    enqueueTeachingLessonMetadata(didSetDefaultProfile: ensureTeachingLessonCaptureProfile())
-    let localVideos = videos.filter { $0.uploadState == .pending }
-    guard !localVideos.isEmpty else { return true }
-    for artifact in localVideos {
-      artifact.uploadState = .uploading
-      artifact.syncPhase = .queued
-      syncManager.enqueue(type: .syncArtifact, payload: .artifact(.init(artifactId: artifact.id, baseVersion: nil)))
+    guard !entry.artifacts.isEmpty else { return String(localized: "Record something before submitting.") }
+    if entry.artifacts.contains(where: { $0.uploadState == .failed }) {
+      return String(localized: "One recording could not be sent. Remove it or try it again before submitting.")
     }
-    do {
-      try modelContext.save()
-      return true
-    } catch {
-      errorReporter.report(error)
-      return false
-    }
+    return nil
   }
 
-  func enqueueTeachingLessonMetadata(didSetDefaultProfile: Bool) {
-    if didSetDefaultProfile || entry.captureProfile != nil {
-      syncManager.enqueue(type: .syncCaptureProfile, payload: .entry(.init(entryId: entry.id)))
+  /// The server accepts marks only for a video it already knows, so they follow the upload.
+  private func enqueueLesson() {
+    let payload = OutboxPayload.entry(.init(entryId: entry.id))
+    ensureTeachingLessonCaptureProfile()
+    syncManager.enqueue(type: .syncCaptureProfile, payload: payload)
+    for artifact in entry.artifacts where artifact.isOnlyOnThisDevice {
+      syncManager.enqueue(
+        type: .syncArtifact, payload: .artifact(.init(artifactId: artifact.id, baseVersion: nil)))
     }
-    if !entry.captureMarkers.isEmpty {
-      syncManager.enqueue(type: .syncCaptureMarkers, payload: .entry(.init(entryId: entry.id)))
-    }
+    if !entry.captureMarkers.isEmpty { syncManager.enqueue(type: .syncCaptureMarkers, payload: payload) }
   }
 
-  func submissionArtifactError() -> String? {
-    entry.artifacts.contains { $0.uploadState == .failed }
-      ? "Some recordings failed to sync. Retry them before submitting." : nil
-  }
-
+  /// Shown inside the entry, because the app-wide alert may be hidden behind a sheet.
   func reportSubmissionError(_ message: String) {
-    if usesGuidedPractice {
-      practiceError = message
-      return
-    }
-    errorReporter.report(
-      NSError(domain: "Resonance", code: 0, userInfo: [NSLocalizedDescriptionKey: message]))
+    practiceError = message
   }
 
-  /// Delegates destructive entry removal to the coordinator so local and remote work stay consistent.
+  func report(_ error: Error) {
+    practiceError = ErrorText.message(for: error)
+  }
+
+  /// Removes the entry here and on the server.
   func deleteEntry() {
-    playbackTask?.cancel()
     player.stop()
     if recorder.isRecording { recorder.stopRecording() }
-    let stoppedRecorderPath = recorder.lastURL?.path
-    do {
-      _ = try EntryDeletionCoordinator.delete(
-        entry: entry, modelContext: modelContext, ownerId: authManager.session?.userId,
-        additionalOwnedMediaPaths: stoppedRecorderPath.map { [$0] } ?? [])
-      finishPractice()
-    } catch { errorReporter.report(error) }
+    let unattachedRecording = recorder.lastURL.map { [$0.path] } ?? []
+    Task {
+      do {
+        try await syncManager.deleteEntry(
+          entry, modelContext: modelContext, additionalOwnedMediaPaths: unattachedRecording)
+        finishPractice()
+      } catch { report(error) }
+    }
   }
 
   func refreshFeedback() async {
-    guard let session = authManager.session else { return }
+    guard networkMonitor.isOnline else {
+      feedbackProblem = String(localized: "You are offline. This is the feedback saved on this device.")
+      return
+    }
+    guard let userID = authManager.session?.userId else { return }
     let (generation, requestID) = beginFeedbackRequest(incrementingGeneration: true)
     defer { finishFeedbackRequest(requestID) }
     do {
-      let page = try await feedbackPage(accessToken: session.accessToken, cursor: nil)
+      let page = try await feedbackPage(cursor: nil)
       try Task.checkCancellation()
-      guard isCurrentFeedbackLoad(generation, session: session) else { return }
+      guard isCurrentFeedbackLoad(generation, userID: userID) else { return }
       try applyFeedbackPage(page)
     } catch {
-      reportFeedbackError(error, generation: generation, session: session)
+      reportFeedbackError(error, generation: generation, userID: userID)
     }
   }
 
@@ -107,7 +106,7 @@ extension EntryDetailView {
   }
 
   private func loadNextFeedbackPage() async {
-    guard let session = authManager.session,
+    guard let userID = authManager.session?.userId,
           let cursor = feedbackCursor,
           !cursor.isEmpty,
           !isLoadingFeedback
@@ -115,19 +114,17 @@ extension EntryDetailView {
     let (generation, requestID) = beginFeedbackRequest(incrementingGeneration: false)
     defer { finishFeedbackRequest(requestID) }
     do {
-      let page = try await feedbackPage(accessToken: session.accessToken, cursor: cursor)
+      let page = try await feedbackPage(cursor: cursor)
       try Task.checkCancellation()
-      guard isCurrentFeedbackLoad(generation, session: session), feedbackCursor == cursor else { return }
+      guard isCurrentFeedbackLoad(generation, userID: userID), feedbackCursor == cursor else { return }
       try applyFeedbackPage(page)
     } catch {
-      reportFeedbackError(error, generation: generation, session: session, cursor: cursor)
+      reportFeedbackError(error, generation: generation, userID: userID, cursor: cursor)
     }
   }
 
-  private func isCurrentFeedbackLoad(_ generation: Int, session: AuthSession) -> Bool {
-    generation == feedbackLoadGeneration &&
-      authManager.session?.userId == session.userId &&
-      authManager.session?.accessToken == session.accessToken
+  private func isCurrentFeedbackLoad(_ generation: Int, userID: String) -> Bool {
+    generation == feedbackLoadGeneration && authManager.session?.userId == userID
   }
 
   private func finishFeedbackRequest(_ requestID: UUID) {
@@ -144,16 +141,16 @@ extension EntryDetailView {
     return (feedbackLoadGeneration, requestID)
   }
 
-  private func feedbackPage(
-    accessToken: String,
-    cursor: String?
-  ) async throws -> PaginatedResponse<FeedbackResponse> {
-    try await apiClient.fetchFeedback(
-      accessToken: accessToken, entryId: entry.id, limit: 50, cursor: cursor)
+  private func feedbackPage(cursor: String?) async throws -> PaginatedResponse<FeedbackResponse> {
+    let entryID = entry.id
+    return try await authManager.withAccessToken { [apiClient] token in
+      try await apiClient.fetchFeedback(accessToken: token, entryId: entryID, limit: 50, cursor: cursor)
+    }
   }
 
   /// A first page is only a partial server traversal, so cached later pages remain available offline.
   private func applyFeedbackPage(_ page: PaginatedResponse<FeedbackResponse>) throws {
+    feedbackProblem = nil
     mergeFeedback(page.items)
     feedbackCursor = page.nextCursor?.isEmpty == false ? page.nextCursor : nil
     hasMoreFeedback = feedbackCursor != nil
@@ -163,14 +160,14 @@ extension EntryDetailView {
   private func reportFeedbackError(
     _ error: Error,
     generation: Int,
-    session: AuthSession,
+    userID: String,
     cursor: String? = nil
   ) {
     guard !Task.isCancelled,
-          isCurrentFeedbackLoad(generation, session: session),
+          isCurrentFeedbackLoad(generation, userID: userID),
           cursor == nil || feedbackCursor == cursor
     else { return }
-    errorReporter.report(error)
+    feedbackProblem = String(localized: "New feedback could not be loaded. Try again.")
   }
 
   private func mergeFeedback(_ responses: [FeedbackResponse]) {

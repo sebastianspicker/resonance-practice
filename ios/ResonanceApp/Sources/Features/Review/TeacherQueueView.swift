@@ -1,9 +1,7 @@
+import SwiftData
 import SwiftUI
 
-// Loads a teacher's review queue and presents it as a list or a review workspace.
-
-extension ReviewQueueEntry: Identifiable {}
-extension ArtifactResponse: Identifiable {}
+// A teacher's submissions of one course: a list with a pushed detail, or three panes side by side.
 
 enum TeacherQueuePresentation: Equatable {
     case list
@@ -11,36 +9,25 @@ enum TeacherQueuePresentation: Equatable {
 }
 
 struct TeacherQueueView: View {
-    private enum QueueLoadKind {
-        case refresh
-        case nextPage
-    }
-
     let courseId: String
-    /// Which submissions to list: the open queue or already reviewed work.
-    let reviewStatus: ReviewQueueStatus
-    /// A fixed local queue that replaces the remote queue load when present.
-    let presetQueue: [ReviewQueueEntry]?
     let presentation: TeacherQueuePresentation
     let initialSelectedEntryID: String?
     let initialFeedback: FeedbackPrefill?
     let selectsInitialSubmission: Bool
-    @Environment(\.apiClient) var apiClient
-    @EnvironmentObject var authManager: AuthManager
-    @State var queue: [ReviewQueueEntry] = []
-    @State var selected: ReviewQueueEntry?
-    @State var isLoading = false
-    @State private var refreshRequestID: UUID?
-    @State private var nextPageRequestID: UUID?
-    @State var errorMessage: String?
-    @State private var nextCursor: String?
-    @State private var loadGeneration = 0
-    @State private var failedLoad: QueueLoadKind?
-    @State var queuedFeedback: Set<String>
-    /// Entry whose feedback editor holds unsent text.
-    @State var draftEntryID: String?
-    /// Row the user picked while a draft was open; applied only after they confirm discarding.
-    @State var pendingSelection: ReviewQueueEntry?
+    /// False for the fixed local list of capture builds, which never reaches a server.
+    private let isLive: Bool
+    private let presetQueued: Set<String>
+
+    @Environment(\.apiClient) private var apiClient
+    @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var authManager: AuthManager
+    @EnvironmentObject private var syncManager: SyncManager
+    @EnvironmentObject private var networkMonitor: NetworkMonitor
+    @Query private var queueItems: [SyncQueueItem]
+    @Query private var writtenFeedback: [LocalFeedback]
+    @Query private var feedbackDrafts: [LocalFeedbackDraft]
+    @StateObject private var model: ReviewQueueModel
+    @State private var status: ReviewQueueStatus
 
     init(
         courseId: String,
@@ -53,115 +40,140 @@ struct TeacherQueueView: View {
         selectsInitialSubmission: Bool = true
     ) {
         self.courseId = courseId
-        self.reviewStatus = reviewStatus
-        self.presetQueue = presetQueue
         self.presentation = presentation
         self.initialSelectedEntryID = initialSelectedEntryID
         self.initialFeedback = initialFeedback
         self.selectsInitialSubmission = selectsInitialSubmission
-        _queue = State(initialValue: presetQueue ?? [])
-        _queuedFeedback = State(initialValue: initiallyQueuedFeedback)
+        isLive = presetQueue == nil
+        presetQueued = initiallyQueuedFeedback
+        _model = StateObject(wrappedValue: ReviewQueueModel(fixedEntries: presetQueue))
+        _status = State(initialValue: reviewStatus)
     }
 
     var body: some View {
-        TeacherQueuePresentationSurface(
-            presentation: presentation, queue: queue, presetQueue: presetQueue,
-            selectsInitialSubmission: selectsInitialSubmission,
-            initialSelectedEntryID: initialSelectedEntryID, selected: $selected,
-            refreshQueue: refreshQueue, listContent: listBody, workspaceContent: workspaceBody
+        content
+            .background(AppTheme.paper)
+            .task(id: ReviewQueueModel.Scope(courseID: courseId, status: status)) {
+                model.show(.init(courseID: courseId, status: status))
+                await refresh()
+            }
+            // Sent feedback moves an entry to the other tab.
+            .onChange(of: syncManager.lastSyncedAt) { Task { await refresh() } }
+            .onChange(of: networkMonitor.isOnline) { _, isOnline in
+                guard isOnline, model.phase != .loaded else { return }
+                Task { await refresh() }
+            }
+            .onChange(of: outbox.deletions) { previous, current in
+                removeDeleted(previous: previous, current: current)
+                if current.contains(where: { $0.value == .failed && previous[$0.key] != .failed }) {
+                    AccessibilityNotification.Announcement(String(localized: "A submission was not deleted.")).post()
+                }
+            }
+            .onChange(of: outbox.feedback) { previous, current in
+                if current.contains(where: { $0.value == .failed && previous[$0.key] != .failed }) {
+                    AccessibilityNotification.Announcement(String(localized: "Feedback was not sent.")).post()
+                }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if presentation == .workspace {
+            HStack(spacing: 0) {
+                listPane.frame(width: 320)
+                PaneDivider()
+                destination(layout: .columns)
+            }
+        } else {
+            listPane
+                .navigationDestination(
+                    isPresented: Binding(
+                        get: { model.selection != nil },
+                        set: { if !$0 { model.selection = nil } }
+                    )
+                ) {
+                    destination(layout: .stacked)
+                }
+        }
+    }
+
+    private func destination(layout: ReviewDetailView.Layout) -> ReviewDestination {
+        ReviewDestination(
+            model: model, layout: layout, presetQueued: presetQueued, prefill: initialFeedback, isLive: isLive
         )
     }
 
-    func refreshQueue() async {
-        guard let session = authManager.session else { return }
-        loadGeneration &+= 1
-        let generation = loadGeneration
-        let requestID = UUID()
-        refreshRequestID = requestID
-        isLoading = true
-        errorMessage = nil
-        failedLoad = nil
-        defer {
-            if refreshRequestID == requestID {
-                refreshRequestID = nil
-                isLoading = false
+    private var listPane: some View {
+        ReviewQueueList(
+            model: model,
+            status: $status,
+            outbox: outbox,
+            highlightsSelection: presentation == .workspace,
+            refresh: refresh,
+            loadMore: { await model.loadMore(using: fetch) }
+        )
+    }
+
+    private var ownerId: String { authManager.session?.userId ?? "" }
+
+    private var outbox: ReviewOutbox {
+        ReviewOutbox.current(
+            items: queueItems, written: writtenFeedback, ownerId: ownerId, queued: presetQueued,
+            drafts: Set(feedbackDrafts.filter { $0.ownerId == ownerId }.map(\.entryId))
+        )
+    }
+
+    private var fetch: ReviewQueueModel.Fetch {
+        { [apiClient, authManager] scope, cursor in
+            try await authManager.withAccessToken { token in
+                try await apiClient.fetchReviewQueue(
+                    accessToken: token, courseId: scope.courseID, status: scope.status, limit: 50, cursor: cursor
+                )
             }
         }
-        do {
-            let firstPage = try await apiClient.fetchReviewQueue(
-                accessToken: session.accessToken, courseId: courseId, status: reviewStatus,
-                limit: 50
+    }
+
+    private func refresh() async {
+        await model.refresh(using: fetch)
+        // Here, so that a load which replaced an earlier one still fills the workspace.
+        selectInitialEntry()
+    }
+
+    /// The workspace never starts with two empty panes.
+    private func selectInitialEntry() {
+        guard selectsInitialSubmission, presentation == .workspace, model.selection == nil else { return }
+        model.selection = model.entries.first { $0.id == initialSelectedEntryID } ?? model.entries.first
+    }
+
+    /// A waiting deletion only disappears from the queue once the server has confirmed it. A failed one
+    /// can also be dropped by hand, and then the submission stays.
+    private func removeDeleted(previous: [String: DeliveryProgress], current: [String: DeliveryProgress]) {
+        let confirmed = Set(previous.filter { $0.value == .waiting && current[$0.key] == nil }.keys)
+        guard !confirmed.isEmpty else { return }
+        model.remove(confirmed)
+        let drafts = FeedbackDraftStore(modelContext: modelContext, ownerId: ownerId)
+        confirmed.forEach { try? drafts.discard(entryId: $0) }
+        AccessibilityNotification.Announcement(String(localized: "The submission was deleted.")).post()
+    }
+}
+
+/// Observes the selection itself, because a pushed destination does not follow its presenter reliably.
+private struct ReviewDestination: View {
+    @ObservedObject var model: ReviewQueueModel
+    let layout: ReviewDetailView.Layout
+    let presetQueued: Set<String>
+    let prefill: FeedbackPrefill?
+    let isLive: Bool
+
+    var body: some View {
+        if let selection = model.selection {
+            ReviewDetailView(
+                entry: selection, layout: layout, model: model, presetQueued: presetQueued, prefill: prefill,
+                isLive: isLive
             )
-            try Task.checkCancellation()
-            guard isCurrentLoad(generation, session: session) else { return }
-            let selectedID = selected?.id
-            queue = firstPage.items
-            nextCursor = firstPage.nextCursor?.isEmpty == false ? firstPage.nextCursor : nil
-            // A refresh must not swap the entry out from under an unsent draft.
-            if draftEntryID == nil {
-                selected = selectedID.flatMap { id in queue.first { $0.id == id } }
-                    ?? (presentation == .workspace && selectsInitialSubmission ? queue.first : nil)
-            }
-        } catch {
-            guard isCurrentLoad(generation, session: session) else { return }
-            errorMessage = error.localizedDescription
-            failedLoad = .refresh
+            .id(selection.id)
+        } else if layout == .columns {
+            ContentUnavailableView("Select a submission", systemImage: "music.note.list")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    func loadNextQueuePage() async {
-        guard let session = authManager.session,
-              let cursor = nextCursor,
-              !cursor.isEmpty,
-              nextPageRequestID == nil
-        else { return }
-        let generation = loadGeneration
-        let requestID = UUID()
-        nextPageRequestID = requestID
-        errorMessage = nil
-        failedLoad = nil
-        defer {
-            if nextPageRequestID == requestID {
-                nextPageRequestID = nil
-            }
-        }
-        do {
-            let page = try await apiClient.fetchReviewQueue(
-                accessToken: session.accessToken, courseId: courseId, status: reviewStatus,
-                limit: 50, cursor: cursor
-            )
-            try Task.checkCancellation()
-            guard isCurrentLoad(generation, session: session), nextCursor == cursor else { return }
-            let existingIDs = Set(queue.map(\.id))
-            queue.append(contentsOf: page.items.filter { !existingIDs.contains($0.id) })
-            nextCursor = page.nextCursor?.isEmpty == false ? page.nextCursor : nil
-        } catch {
-            guard isCurrentLoad(generation, session: session), nextCursor == cursor else { return }
-            errorMessage = error.localizedDescription
-            failedLoad = .nextPage
-        }
-    }
-
-    func retryQueueLoad() async {
-        switch failedLoad {
-        case .nextPage: await loadNextQueuePage()
-        case .refresh, nil: await refreshQueue()
-        }
-    }
-
-    var hasNextQueuePage: Bool { nextCursor != nil }
-
-    /// Status shown for a listed submission.
-    func listStatus(for entry: ReviewQueueEntry) -> LifecycleStatus {
-        if reviewStatus == .reviewed { return .reviewed }
-        return queuedFeedback.contains(entry.id) ? .feedbackQueued : .submitted
-    }
-
-    var isLoadingNextPage: Bool { nextPageRequestID != nil }
-
-    private func isCurrentLoad(_ generation: Int, session: AuthSession) -> Bool {
-        generation == loadGeneration &&
-            authManager.session?.userId == session.userId &&
-            authManager.session?.accessToken == session.accessToken
     }
 }

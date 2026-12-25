@@ -1,127 +1,135 @@
 "use strict";
 
-const presentationFixture = Object.freeze({
-  university: "Mock University",
-  course: "Piano Studio I",
-  student: "Lea Sommer",
-  teacher: "Prof. Anna Berg",
-  entries: [
-    {
-      id: "lea-draft",
-      student: "Lea Sommer",
-      title: "Octaves warmup pattern",
-      date: "23 Feb",
-      time: "12:30",
-      duration: 33,
-      practiceDuration: "6 min",
-      medium: "Audio",
-      status: "failed",
-      note: "Still experimenting with fingering.",
-      tags: ["warmup", "octaves"],
-      markers: [],
-    },
-    {
-      id: "lea-submitted",
-      student: "Lea Sommer",
-      title: "Legato transitions — Chopin Nocturne op. 9",
-      date: "20 Feb",
-      time: "09:15",
-      duration: 65,
-      practiceDuration: "15 min",
-      medium: "Audio",
-      status: "submitted",
-      note: "Left hand balance and softer pedal. Transitions still rush before the cadence.",
-      tags: ["legato", "chopin"],
-      markers: [
-        { id: "lea-submitted-18", seconds: 18, text: "Left-hand balance" },
-        { id: "lea-submitted-42", seconds: 42, text: "Pedal release" },
-        { id: "lea-submitted-61", seconds: 61, text: "Final phrase — tempo" },
-      ],
-    },
-    {
-      id: "noah-submitted",
-      student: "Noah Keller",
-      title: "Stabilize tempo in Bach invention, hands together",
-      date: "21 Feb",
-      time: "11:00",
-      duration: 58,
-      practiceDuration: "12 min",
-      medium: "Audio",
-      status: "queued",
-      note: "Focus on metronome consistency.",
-      tags: ["bach", "tempo"],
-      markers: [],
-    },
-    {
-      id: "lea-reviewed",
-      student: "Lea Sommer",
-      title: "Phrase shaping in Debussy prelude",
-      date: "18 Feb",
-      time: "07:30",
-      duration: 72,
-      practiceDuration: "14 min",
-      medium: "Audio",
-      status: "reviewed",
-      note: "Try broader dynamic contrast.",
-      tags: ["debussy", "phrasing"],
-      verdict: "Next goal",
-      feedback: "Great color palette. Next step: slower transitions before full tempo.",
-      markers: [
-        { id: "lea-reviewed-18", seconds: 18, text: "Excellent voicing here." },
-        { id: "lea-reviewed-41", seconds: 41, text: "Keep wrist relaxed in this passage." },
-      ],
-    },
-  ],
-});
+const course = "Piano Studio I";
+const student = "Lea Sommer";
+const teacher = "Anna Berg";
 
-const waveformHeights = [
-  28, 48, 66, 42, 24, 52, 78, 60, 35, 20, 43, 64, 31, 22, 37, 72, 53, 28, 45,
-  62, 39, 25, 46, 58, 33, 22, 51, 81, 38, 25, 34, 69, 43, 22, 57, 31, 18, 42, 65,
-  36, 54, 27,
-];
+const verdicts = {
+  accepted: { label: "On track", icon: "checkFilled", tone: "ok" },
+  needsRevision: { label: "Needs revision", icon: "again", tone: "wait" },
+  nextGoal: { label: "Next goal", icon: "forward", tone: "" },
+};
 
 function freshState() {
   return {
     role: "student",
-    entries: presentationFixture.entries.map((entry) => ({
-      ...entry,
-      tags: [...entry.tags],
-      markers: entry.markers.map((marker) => ({ ...marker })),
-    })),
-    selectedStudentEntry: "lea-draft",
-    selectedTeacherEntry: "lea-submitted",
-    queueFilter: "review",
-    selectedMarker: null,
-    selectedVerdict: "Next goal",
-    feedbackText: "Great color palette. Next step: slower transitions before full tempo.",
-    feedbackSent: false,
-    playbackSecond: 25,
-    isPlaying: false,
-    recording: false,
-    recordingSeconds: 0,
-    recordingMarkers: 0,
+    view: "list",
+    online: false,
+    filter: "review",
+    selected: { student: "lea-debussy", teacher: "lea-chopin" },
+    creating: null,
+    sent: null,
+    error: null,
+    entries: [
+      {
+        id: "lea-octaves",
+        student,
+        title: "Octaves with a loose wrist",
+        listDate: "Today, 12:30",
+        date: "Wednesday 23 December, 12:30",
+        status: "draft",
+        recording: { length: 33, transfer: "failed" },
+        reflection: "Still experimenting with fingering.",
+        minutes: 6,
+        tags: "warmup, octaves",
+      },
+      {
+        id: "lea-theme",
+        student,
+        title: "Bring out the theme in the alto, bars 17 to 24",
+        listDate: "Yesterday",
+        date: "Tuesday 22 December, 17:10",
+        status: "draft",
+        submitQueued: true,
+        recording: { length: 132, transfer: "waiting" },
+        reflection: "My left hand speeds up as soon as the theme enters on the right.",
+        minutes: 20,
+        tags: "bach, fugue",
+      },
+      {
+        id: "lea-chopin",
+        student,
+        title: "Legato in the transitions, Chopin op. 9",
+        listDate: "20 Dec",
+        date: "Sunday 20 December, 09:15",
+        status: "submitted",
+        recording: { length: 65, transfer: "done" },
+        reflection: "Transitions still rush before the cadence.",
+        minutes: 15,
+        tags: "legato, chopin",
+        draft: {
+          verdict: "nextGoal",
+          text: "The line is much calmer now. Next goal: keep the pedal clean before you raise the tempo.",
+          marks: [
+            { id: "chopin-18", seconds: 18, note: "The left hand covers the melody here." },
+            { id: "chopin-42", seconds: 42, note: "Release the pedal before the new harmony." },
+          ],
+        },
+      },
+      {
+        id: "lea-debussy",
+        student,
+        title: "Shape the phrases, Debussy prelude",
+        listDate: "18 Dec",
+        date: "Friday 18 December, 07:30",
+        status: "reviewed",
+        recording: { length: 132, transfer: "done" },
+        reflection: "I want a wider range between soft and loud.",
+        minutes: 14,
+        tags: "debussy, phrasing",
+        feedback: {
+          verdict: "nextGoal",
+          date: "19 December 2026",
+          text: "The colours are lovely. Next goal: slower transitions before you go to full tempo.",
+          marks: [
+            { id: "debussy-12", seconds: 12, note: "Beautiful entry, the top voice carries." },
+            { id: "debussy-42", seconds: 42, note: "The left hand hurries here. Play bar 19 once with the bass alone." },
+            { id: "debussy-94", seconds: 94, note: "Leave more air before the cadence." },
+          ],
+        },
+      },
+      {
+        id: "lea-scales",
+        student,
+        title: "Scales in thirds",
+        listDate: "17 Dec",
+        date: "Thursday 17 December, 16:00",
+        status: "draft",
+        recording: null,
+        reflection: "",
+        minutes: 10,
+        tags: "scales",
+      },
+      {
+        id: "noah-bach",
+        student: "Noah Keller",
+        title: "Hold the tempo in the Bach invention, hands together",
+        listDate: "21 Dec",
+        date: "Monday 21 December, 11:00",
+        status: "submitted",
+        recording: { length: 58, transfer: "done" },
+        reflection: "I drift without the metronome.",
+        minutes: 12,
+        tags: "bach, tempo",
+      },
+    ].map((entry) => ({ step: "reflect", position: 0, submitQueued: false, ...entry })),
   };
 }
 
 let state = freshState();
+let playing = null;
+let playbackTimer;
+let recording = null;
 let recordingTimer;
+let panel = null;
 
-const contentPanel = document.querySelector("#content-panel");
-const sidebarContent = document.querySelector("#sidebar-content");
-const personaName = document.querySelector("#persona-name");
-const personaInitials = document.querySelector("#persona-initials");
-const syncSummary = document.querySelector("#sync-summary");
-const courseCount = document.querySelector("#course-count");
+const app = document.querySelector("#app");
+const listPane = document.querySelector("#list-pane");
+const detailPane = document.querySelector("#detail-pane");
 const demoStatus = document.querySelector("#demo-status");
-const captureDialog = document.querySelector("#capture-dialog");
-const consentCheckbox = document.querySelector("#consent-checkbox");
-const captureToggle = document.querySelector("#capture-toggle");
-const captureMarker = document.querySelector("#capture-marker");
-const captureTimer = document.querySelector("#capture-timer");
-const captureState = document.querySelector("#capture-state");
-const liveWaveform = document.querySelector("#live-waveform");
+const narrow = globalThis.matchMedia("(max-width: 759px)");
 
-function element(name, { attributes = {}, className, text } = {}) {
+function element(name, { attributes = {}, className, text } = {}, ...children) {
   const node = document.createElement(name);
   if (className) {
     node.className = className;
@@ -132,7 +140,7 @@ function element(name, { attributes = {}, className, text } = {}) {
   for (const [attribute, value] of Object.entries(attributes)) {
     node.setAttribute(attribute, value);
   }
-  return node;
+  return append(node, ...children);
 }
 
 function append(parent, ...children) {
@@ -140,14 +148,50 @@ function append(parent, ...children) {
   return parent;
 }
 
-function button(className, text, attributes = {}, simulated = false) {
-  const node = element("button", {
-    className,
-    attributes: { type: "button", ...attributes },
+const iconPaths = {
+  pencil: "M2.5 13.5l.7-3L11 2.7l2.3 2.3-7.8 7.8z",
+  device: "M4 1.5h8v13H4zM7 12.3h2",
+  clock: "M8 1.6a6.4 6.4 0 1 0 0 12.8a6.4 6.4 0 1 0 0-12.8M8 4.4V8l2.4 1.6",
+  check: "M8 1.6a6.4 6.4 0 1 0 0 12.8a6.4 6.4 0 1 0 0-12.8M5 8.2l2.1 2.1 3.9-4.3",
+  again: "M3 8a5 5 0 1 0 1.6-3.7M4.3 1.6v3h3",
+  forward: "M8 1.6a6.4 6.4 0 1 0 0 12.8a6.4 6.4 0 1 0 0-12.8M4.8 8h6M8.4 5.4L11 8l-2.6 2.6",
+  offline: "M2 6.2a9 9 0 0 1 12 0M4.3 8.9a5.6 5.6 0 0 1 7.4 0M8 12v.4M2.5 1.5l11 13",
+  online: "M2 6.2a9 9 0 0 1 12 0M4.3 8.9a5.6 5.6 0 0 1 7.4 0M8 12v.4",
+  // Filled symbols: the second path is drawn in the page colour.
+  circle: "M8 1.6a6.4 6.4 0 1 0 0 12.8a6.4 6.4 0 1 0 0-12.8",
+  dot: ["M8 1.6a6.4 6.4 0 1 0 0 12.8a6.4 6.4 0 1 0 0-12.8"],
+  checkFilled: ["M8 .8a7.2 7.2 0 1 0 0 14.4A7.2 7.2 0 1 0 8 .8", "M4.8 8.2L7 10.5l4.2-4.6"],
+  warning: ["M8 1l7.6 13.4H.4z", "M8 5.6v4.2M8 11v1.6"],
+  play: ["M4 1.6L14.4 8 4 14.4z"],
+  pause: ["M3.5 2h3v12h-3zM9.5 2h3v12h-3z"],
+};
+
+function icon(name) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  const paths = [iconPaths[name]].flat();
+  const filled = Array.isArray(iconPaths[name]);
+  paths.forEach((data, index) => {
+    const path = document.createElementNS(namespace, "path");
+    path.setAttribute("d", data);
+    path.setAttribute("stroke-width", "1.7");
+    path.setAttribute("fill", filled && index === 0 ? "currentColor" : "none");
+    path.setAttribute("stroke", filled && index === 0 ? "none" : filled ? "var(--paper)" : "currentColor");
+    svg.append(path);
   });
-  node.append(document.createTextNode(text));
-  if (simulated) {
-    node.append(simulationTag());
+  return svg;
+}
+
+// Every control carries a key, so that focus can return to it after the page is rebuilt.
+function button(key, className, text, attributes = {}, action = null) {
+  const node = element("button", { className, attributes: { type: "button", "data-key": key, ...attributes } });
+  if (text) {
+    node.append(document.createTextNode(text));
+  }
+  if (action) {
+    node.addEventListener("click", action);
   }
   return node;
 }
@@ -156,8 +200,15 @@ function simulationTag() {
   return element("span", { className: "simulation-tag", text: "Simulated" });
 }
 
-function commandButton(text, command, className = "command-button") {
-  return button(className, text, { "data-command": command }, true);
+function commandButton(key, text, action, className = "button") {
+  const node = button(key, className, text, {}, action);
+  node.append(simulationTag());
+  return node;
+}
+
+function heading(level, text, className, key) {
+  const attributes = key ? { tabindex: "-1", "data-key": key } : {};
+  return element(level, { className, text, attributes });
 }
 
 function announce(message) {
@@ -168,629 +219,1068 @@ function announce(message) {
 }
 
 function formatTime(seconds) {
-  const wholeSeconds = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(wholeSeconds / 60);
-  return `${minutes}:${String(wholeSeconds % 60).padStart(2, "0")}`;
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-function statusLabel(status) {
-  return new Map([
-    ["local", "Local only"],
-    ["queued", "Queued"],
-    ["submitted", "Submitted"],
-    ["reviewed", "Reviewed"],
-    ["failed", "Sync failed"],
-    ["uploading", "Uploading"],
-  ]).get(status) ?? status;
+function statusLabel(text, symbol, tone, className = "") {
+  return element("span", { className: `status ${tone} ${className}`.trim() }, icon(symbol), element("span", { text }));
 }
 
-function statusPill(status) {
+function entryStatus(entry) {
+  if (entry.status === "reviewed") {
+    return statusLabel("Feedback received", "checkFilled", "ok");
+  }
+  if (entry.status === "submitted") {
+    return statusLabel("Submitted", "check", "");
+  }
+  if (entry.recording?.transfer === "failed") {
+    return statusLabel("Not sent", "warning", "alert");
+  }
+  if (entry.submitQueued) {
+    return statusLabel("Waiting to send", "clock", "wait");
+  }
+  return entry.recording?.transfer === "done"
+    ? statusLabel("Draft", "pencil", "soft")
+    : statusLabel("Draft on this device", "device", "soft");
+}
+
+function transferStatus(transfer) {
+  return {
+    waiting: statusLabel("Waiting to send", "clock", "wait"),
+    failed: statusLabel("Not sent", "warning", "alert"),
+    done: statusLabel("Transferred", "check", "soft"),
+  }[transfer];
+}
+
+function markBox(letter, compact = false) {
   return element("span", {
-    className: `status-pill status-${status}`,
-    text: statusLabel(status),
+    className: compact ? "mark compact" : "mark",
+    text: letter,
+    attributes: { "aria-hidden": "true" },
   });
 }
 
-function selectedEntry(id) {
-  return state.entries.find((entry) => entry.id === id) ?? state.entries[0];
+// Letters follow time order, as rehearsal marks do.
+function lettered(marks) {
+  return [...marks]
+    .sort((a, b) => a.seconds - b.seconds)
+    .map((mark, index) => Object.assign(mark, { letter: String.fromCharCode(65 + (index % 26)) }));
 }
 
-function queueEntries() {
-  if (state.queueFilter === "reviewed") {
-    return state.entries.filter((entry) => entry.status === "reviewed");
+function notice(title, message, action) {
+  return element(
+    "div",
+    { className: "notice" },
+    element("p", { className: "notice-title" }, icon("warning"), element("span", { text: title })),
+    element("p", { className: "sub", text: message }),
+    action,
+  );
+}
+
+function findEntry(id) {
+  return state.entries.find((entry) => entry.id === id);
+}
+
+function journalEntries() {
+  return state.entries.filter((entry) => entry.student === student);
+}
+
+// Teachers see nothing until a student has submitted it.
+function queueEntries(filter = state.filter) {
+  const status = filter === "reviewed" ? "reviewed" : "submitted";
+  return state.entries.filter((entry) => entry.status === status);
+}
+
+// Playback
+
+function stopPlayback() {
+  globalThis.clearInterval(playbackTimer);
+  playing = null;
+  panel?.update();
+}
+
+function playFrom(entry, seconds) {
+  stopPlayback();
+  entry.position = seconds >= entry.recording.length ? 0 : seconds;
+  playing = entry.id;
+  playbackTimer = globalThis.setInterval(() => {
+    entry.position = Math.min(entry.recording.length, entry.position + 1);
+    if (entry.position >= entry.recording.length) {
+      stopPlayback();
+      announce("Simulated playback ended.");
+    }
+    panel?.update();
+  }, 1000);
+  panel?.update();
+}
+
+function currentMark(entry, marks) {
+  if (playing !== entry.id && entry.position === 0) {
+    return null;
   }
-  return state.entries.filter((entry) => entry.status === "submitted" || entry.status === "queued");
+  return marks.findLast((mark) => mark.seconds <= entry.position) ?? null;
 }
 
-function rowButton(entry, selected, kind) {
-  const node = button(`${kind}-button${selected ? " is-selected" : ""}`, "", {
-    "data-entry-id": entry.id,
-    "aria-pressed": String(selected),
+function playMark(entry, mark) {
+  playFrom(entry, mark.seconds);
+  const note = (mark.note || "no note").replace(/[.!?]+$/, "");
+  announce(`Mark ${mark.letter} at ${formatTime(mark.seconds)}: ${note}. Simulated playback from here.`);
+}
+
+// Time axis, marks, play button and time. The same for students and teachers.
+function recordingPanel(entry, marks, extra) {
+  const { length } = entry.recording;
+  const axis = element("div", { className: "axis" });
+  const played = element("span", { className: "played" });
+  const head = element("span", { className: "head" });
+  const scrubber = element("input", {
+    className: "scrubber",
+    attributes: {
+      type: "range",
+      min: "0",
+      max: String(length),
+      step: "1",
+      "aria-label": "Position in the recording",
+      "data-key": "position",
+    },
   });
-  const top = append(
-    element("span", { className: "row-top" }),
-    element("strong", { text: kind === "queue" ? entry.student : entry.date }),
-    element("span", { className: "row-time", text: entry.time }),
+  scrubber.addEventListener("input", () => {
+    entry.position = Number(scrubber.value);
+    panel.update();
+  });
+  append(axis, element("span", { className: "rail" }), played, head, scrubber);
+  const pins = marks.map((mark) => {
+    const pin = button(
+      `pin-${mark.id}`,
+      "axis-mark",
+      "",
+      { "aria-label": `Mark ${mark.letter} at ${formatTime(mark.seconds)}`, "data-mark": mark.id },
+      () => playMark(entry, mark),
+    );
+    pin.append(markBox(mark.letter));
+    axis.append(pin);
+    return pin;
+  });
+
+  const play = button("play", "play", "", {}, () => {
+    if (playing === entry.id) {
+      stopPlayback();
+      announce("Simulated playback paused.");
+    } else {
+      playFrom(entry, entry.position);
+      announce("Simulated playback started. No sound is played.");
+    }
+  });
+  const position = element("span", { className: "position tabular" });
+  const node = element(
+    "div",
+    {},
+    axis,
+    element(
+      "div",
+      { className: "ticks", attributes: { "aria-hidden": "true" } },
+      element("span", { text: "0:00" }),
+      element("span", { text: formatTime(length / 2) }),
+      element("span", { text: formatTime(length) }),
+    ),
+    element(
+      "div",
+      { className: "play-line" },
+      play,
+      position,
+      element("span", { className: "sub tabular", text: `of ${formatTime(length)}` }),
+      extra,
+    ),
   );
-  const goal = element("span", { className: "row-goal", text: entry.title });
-  const meta = append(
-    element("span", { className: "row-meta" }),
-    element("span", { text: `${entry.medium} · ${formatTime(entry.duration)}` }),
-    statusPill(entry.status),
-  );
-  node.append(top, goal, meta);
+
+  // Marks that would overlap go one row up, so each keeps a target of its own.
+  const layout = () => {
+    const width = axis.clientWidth;
+    const rows = [];
+    marks.forEach((mark, index) => {
+      const x = (mark.seconds / length) * width;
+      const opensLeft = x + 44 > width;
+      const left = opensLeft ? x - 44 : x;
+      let row = rows.findIndex((end) => end <= left);
+      if (row < 0) {
+        row = rows.length;
+      }
+      rows[row] = left + 44;
+      const pin = pins[index];
+      pin.classList.toggle("opens-left", opensLeft);
+      pin.style.left = `${left}px`;
+      pin.style.bottom = `${36 + row * 46}px`;
+      pin.style.setProperty("--stem", `${16 + row * 46}px`);
+    });
+    axis.style.height = marks.length ? `${36 + rows.length * 46}px` : "44px";
+  };
+
+  const update = () => {
+    const percent = `${(entry.position / length) * 100}%`;
+    played.style.width = percent;
+    head.style.left = percent;
+    scrubber.value = String(entry.position);
+    scrubber.setAttribute("aria-valuetext", `${formatTime(entry.position)} of ${formatTime(length)}`);
+    position.textContent = formatTime(entry.position);
+    const isPlaying = playing === entry.id;
+    play.replaceChildren(icon(isPlaying ? "pause" : "play"));
+    play.setAttribute("aria-label", isPlaying ? "Pause" : "Play");
+    const current = currentMark(entry, marks)?.id;
+    detailPane.querySelectorAll("[data-mark]").forEach((control) => {
+      control.setAttribute("aria-pressed", String(control.dataset.mark === current));
+    });
+    detailPane.querySelectorAll("[data-note]").forEach((row) => {
+      row.classList.toggle("is-current", row.dataset.note === current);
+    });
+  };
+
+  panel = { layout, update };
   return node;
 }
 
-function filterButton(value, label, count) {
-  const active = state.queueFilter === value;
-  const node = button(`filter-button${active ? " is-active" : ""}`, "", {
-    "data-filter": value,
-    "aria-pressed": String(active),
-  });
-  node.append(document.createTextNode(label));
-  node.append(element("span", { className: "filter-count", text: String(count) }));
-  return node;
-}
-
-function renderSidebar() {
-  sidebarContent.replaceChildren();
-  if (state.role === "teacher") {
-    const reviewCount = state.entries.filter((entry) =>
-      ["submitted", "queued"].includes(entry.status),
-    ).length;
-    const reviewedCount = state.entries.filter((entry) => entry.status === "reviewed").length;
-    const filters = append(
-      element("div", { className: "filter-switch", attributes: { role: "group", "aria-label": "Queue filter" } }),
-      filterButton("review", "To review", reviewCount),
-      filterButton("reviewed", "Reviewed", reviewedCount),
+function markList(entry, marks) {
+  const list = element("ul", { className: "notes" });
+  for (const mark of marks) {
+    const note = button(
+      `note-${mark.id}`,
+      "note",
+      "",
+      { "data-mark": mark.id },
+      () => playMark(entry, mark),
     );
-    sidebarContent.append(append(element("div", { className: "sidebar-controls" }), filters));
-
-    const list = element("ul", { className: "queue-list" });
-    for (const entry of queueEntries()) {
-      const item = element("li");
-      item.append(rowButton(entry, entry.id === state.selectedTeacherEntry, "queue"));
-      list.append(item);
-    }
-    if (list.childElementCount === 0) {
-      list.append(
-        append(
-          element("li", { className: "empty-state" }),
-          element("h2", { text: "Queue is clear" }),
-          element("p", { text: "New submissions will appear here when a student shares evidence." }),
-        ),
-      );
-    }
-    sidebarContent.append(list);
-  } else {
-    sidebarContent.append(element("div", { className: "list-divider", text: "Practice journal" }));
-    const list = element("ul", { className: "entry-list" });
-    for (const entry of state.entries.filter((item) => item.student === presentationFixture.student)) {
-      const item = element("li");
-      item.append(rowButton(entry, entry.id === state.selectedStudentEntry, "entry"));
-      list.append(item);
-    }
-    sidebarContent.append(list);
-  }
-
-  sidebarContent.querySelectorAll("[data-filter]").forEach((node) => {
-    node.addEventListener("click", () => {
-      state.queueFilter = node.dataset.filter;
-      const first = queueEntries()[0];
-      if (first) {
-        state.selectedTeacherEntry = first.id;
-      }
-      state.feedbackSent = false;
-      render();
-    });
-  });
-
-  sidebarContent.querySelectorAll("[data-entry-id]").forEach((node) => {
-    node.addEventListener("click", () => {
-      if (state.role === "teacher") {
-        state.selectedTeacherEntry = node.dataset.entryId;
-        state.feedbackSent = false;
-      } else {
-        state.selectedStudentEntry = node.dataset.entryId;
-      }
-      state.selectedMarker = null;
-      render();
-    });
-  });
-}
-
-function detailHeader(entry, actions) {
-  const kicker = append(
-    element("div", { className: "detail-kicker" }),
-    element("span", { text: `${entry.student} · ${entry.date}, ${entry.time}` }),
-    statusPill(entry.status),
-  );
-  const heading = append(
-    element("div"),
-    kicker,
-    element("h2", { text: entry.title }),
-  );
-  return append(element("header", { className: "detail-header" }), heading, actions);
-}
-
-function waveform(entry, markers = entry.markers) {
-  const container = element("div", {
-    className: "waveform",
-    attributes: { role: "img", "aria-label": `Waveform for ${entry.title}` },
-  });
-  waveformHeights.forEach((height, index) => {
-    const barSecond = (index / (waveformHeights.length - 1)) * entry.duration;
-    const className = barSecond <= state.playbackSecond ? "wave-bar is-played" : "wave-bar";
-    const bar = element("span", { className });
-    bar.style.height = `${height}%`;
-    container.append(bar);
-  });
-  markers.forEach((marker, index) => {
-    const pin = button(`marker-pin${state.selectedMarker === marker.id ? " is-selected" : ""}`, String(index + 1), {
-      "data-marker-id": marker.id,
-      "aria-label": `${formatTime(marker.seconds)} ${marker.text}`,
-    });
-    pin.style.left = `${Math.min(98, Math.max(2, (marker.seconds / entry.duration) * 100))}%`;
-    container.append(pin);
-  });
-  return container;
-}
-
-function markerChips(markers) {
-  const chips = element("div", { className: "marker-chips" });
-  markers.forEach((marker) => {
-    const chip = button(`marker-chip${state.selectedMarker === marker.id ? " is-selected" : ""}`, "", {
-      "data-marker-id": marker.id,
-    });
-    chip.append(
-      element("strong", { text: formatTime(marker.seconds) }),
-      document.createTextNode(marker.text),
+    append(
+      note,
+      markBox(mark.letter),
+      element("span", { className: "foot tabular", text: formatTime(mark.seconds) }),
+      element("span", { text: mark.note }),
     );
-    chips.append(chip);
-  });
-  return chips;
+    note.setAttribute("aria-label", `Mark ${mark.letter} at ${formatTime(mark.seconds)}: ${mark.note}`);
+    list.append(element("li", {}, note));
+  }
+  return list;
 }
 
-function mediaStage(entry, markers = entry.markers) {
-  const stage = element("section", { className: "media-stage", attributes: { "aria-label": "Practice audio" } });
-  const meta = append(
-    element("div", { className: "stage-meta" }),
-    element("strong", { text: `${entry.student.toLowerCase().replace(" ", "-")} · practice audio` }),
-    element("span", { text: "44.1 kHz · private to course" }),
-  );
-  const play = button("play-button", state.isPlaying ? "Ⅱ" : "▶", {
-    "data-playback": "toggle",
-    "aria-label": state.isPlaying ? "Pause simulated audio" : "Play simulated audio",
-  });
-  const controls = append(
-    element("div", { className: "stage-controls" }),
-    play,
-    element("span", {
-      className: "timecode",
-      text: `${formatTime(state.playbackSecond)} / ${formatTime(entry.duration)}`,
-    }),
-  );
-  stage.append(meta, waveform(entry, markers), controls, markerChips(markers));
-  return stage;
-}
-
-function humanNote(entry) {
-  return append(
-    element("section", { className: "human-note" }),
-    element("span", { className: "section-label", text: "Student's note" }),
-    element("blockquote", { text: entry.note }),
-    element("cite", { text: `${entry.student} · ${entry.date} · practice ${entry.practiceDuration}` }),
+function feedbackSection(entry) {
+  const { feedback } = entry;
+  const verdict = verdicts[feedback.verdict];
+  return element(
+    "section",
+    { className: "ruled" },
+    element(
+      "div",
+      { className: "stack" },
+      element("h3", { text: teacher }),
+      element("p", { className: "foot", text: feedback.date }),
+      statusLabel(verdict.label, verdict.icon, verdict.tone),
+    ),
+    element("p", { text: feedback.text }),
+    markList(entry, lettered(feedback.marks)),
   );
 }
 
-function bindMediaInteractions(root, entry) {
-  root.querySelector("[data-playback]")?.addEventListener("click", () => {
-    state.isPlaying = !state.isPlaying;
-    state.playbackSecond = state.isPlaying
-      ? Math.min(entry.duration, state.playbackSecond + 7)
-      : state.playbackSecond;
-    announce(state.isPlaying ? "Simulated playback started." : "Simulated playback paused.");
-    renderContent();
-  });
-  root.querySelectorAll("[data-marker-id]").forEach((node) => {
-    node.addEventListener("click", () => {
-      const marker = entry.markers.find((item) => item.id === node.dataset.markerId);
-      if (!marker) {
-        return;
+function reflectionSection(title, entry) {
+  return entry.reflection
+    ? element("section", { className: "ruled" }, element("h3", { text: title }), element("p", { text: entry.reflection }))
+    : null;
+}
+
+function goalAndDate(entry) {
+  return element(
+    "div",
+    { className: "stack" },
+    heading("h2", entry.title, "", "detail-heading"),
+    element("p", { className: "sub", text: entry.date }),
+  );
+}
+
+function entryFacts(entry) {
+  const fact = (term, value) => element("div", {}, element("dt", { text: term }), element("dd", { text: value }));
+  return element(
+    "dl",
+    { className: "ruled facts" },
+    fact("Practice time", `${entry.minutes} minutes`),
+    entry.tags ? fact("Tags", entry.tags) : null,
+  );
+}
+
+// Student
+
+function retryTransfer(entry, focusKey) {
+  entry.recording.transfer = state.online ? "done" : "waiting";
+  state.error = null;
+  render(focusKey);
+  announce(state.online ? "Recording transferred. No request was sent." : "Recording is waiting to send.");
+}
+
+function toggleConnection() {
+  state.online = !state.online;
+  if (state.online) {
+    for (const entry of journalEntries()) {
+      if (entry.recording?.transfer === "waiting") {
+        entry.recording.transfer = "done";
       }
-      state.selectedMarker = marker.id;
-      state.playbackSecond = marker.seconds;
-      announce(`Marker selected at ${formatTime(marker.seconds)}: ${marker.text}`);
-      renderContent();
-    });
-  });
+      if (entry.submitQueued) {
+        entry.submitQueued = false;
+        entry.status = "submitted";
+      }
+    }
+  }
+  render();
+  announce(state.online ? "Online. What was waiting is sent. No request was made." : "Offline.");
 }
 
-function renderStudent() {
-  const entry = selectedEntry(state.selectedStudentEntry);
-  const capture = commandButton("Capture practice", "capture");
-  const header = append(
-    element("header", { className: "journal-header" }),
-    append(
-      element("div"),
-      element("span", { className: "caps-label", text: "Offline-ready journal" }),
-      element("h2", { className: "journal-title", text: "Practice journal" }),
-    ),
-    capture,
-  );
+function openEntry(id) {
+  leaveEntry();
+  state.selected[state.role] = id;
+  state.view = "entry";
+  render();
+}
 
-  const detail = element("section", { className: "journal-detail" });
-  const summary = append(
-    element("div", { className: "entry-summary" }),
-    append(
-      element("div", { className: "detail-kicker" }),
-      element("span", { text: `${entry.date} · ${entry.practiceDuration}` }),
-      statusPill(entry.status),
-    ),
-    element("h2", { text: entry.title }),
-    append(
-      element("div", { className: "entry-facts" }),
-      element("span", { text: `${entry.medium} · ${formatTime(entry.duration)}` }),
-      element("span", { text: entry.tags.join(" · ") }),
-    ),
-  );
-  detail.append(summary);
-  if (entry.duration > 0) {
-    const label = element("span", { className: "section-label", text: "Practice evidence" });
-    label.style.marginTop = "24px";
-    detail.append(label, mediaStage(entry), humanNote(entry));
+// What happens when the person moves away from the open entry.
+function leaveEntry() {
+  if (recording) {
+    finishRecording();
   }
+  stopPlayback();
+  state.creating = null;
+  state.sent = null;
+  state.error = null;
+}
 
-  if (entry.status === "failed") {
-    const retry = commandButton("Retry sync", "retry", "retry-button");
-    const failure = append(
-      element("section", { className: "sync-failure" }),
-      element("strong", { text: "Sync failed" }),
-      element("p", { text: "The recording remains safely on this device. Retry whenever a connection returns." }),
-      retry,
-    );
-    retry.addEventListener("click", () => {
-      entry.status = "queued";
-      announce("Practice evidence queued. No network request was made.");
-      render();
-    });
-    detail.append(failure);
-  }
+function closeEntry() {
+  const id = state.selected[state.role];
+  leaveEntry();
+  state.view = "list";
+  render(`row-${id}`);
+}
 
-  const timeline = element("aside", { className: "feedback-timeline", attributes: { "aria-label": "Teacher feedback" } });
-  timeline.append(element("span", { className: "section-label", text: "Teacher feedback" }));
+function journalRow(entry) {
+  const current = !state.creating && entry.id === state.selected.student;
+  const row = button(`row-${entry.id}`, "row", "", current ? { "aria-current": "true" } : {}, () => openEntry(entry.id));
+  let trailing = null;
   if (entry.feedback) {
-    timeline.append(
-      append(
-        element("div", { className: "detail-kicker" }),
-        element("span", { text: `${presentationFixture.teacher} · ${entry.verdict}` }),
-        statusPill("reviewed"),
-      ),
-      element("p", { text: entry.feedback }),
+    const marks = lettered(entry.feedback.marks);
+    trailing = element(
+      "span",
+      { className: "row-marks" },
+      ...marks.map((mark) => markBox(mark.letter, true)),
+      element("span", { className: "visually-hidden", text: `${marks.length} marks` }),
     );
-    const list = element("ol", { className: "timeline-list" });
-    entry.markers.forEach((marker) => {
-      list.append(
-        append(
-          element("li", { className: "timeline-item" }),
-          element("span", { className: "timeline-time", text: formatTime(marker.seconds) }),
-          element("p", { text: marker.text }),
-        ),
-      );
-    });
-    timeline.append(list);
-  } else {
-    timeline.append(
-      append(
-        element("div", { className: "empty-state" }),
-        element("h2", { text: entry.status === "submitted" ? "Awaiting review" : "No feedback yet" }),
-        element("p", {
-          text:
-            entry.status === "submitted"
-              ? "Prof. Anna Berg will see this entry in the private review queue."
-              : "Submit this entry when it is ready for your teacher.",
-        }),
+  } else if (entry.recording) {
+    trailing = element("span", { className: "sub tabular", text: formatTime(entry.recording.length) });
+  }
+  return append(
+    row,
+    element(
+      "span",
+      { className: "row-line" },
+      element("span", { className: "row-title", text: entry.title }),
+      element("span", { className: "sub tabular", text: entry.listDate }),
+    ),
+    element("span", { className: "row-line" }, entryStatus(entry), trailing),
+  );
+}
+
+function renderJournal() {
+  listPane.append(element("div", { className: "pane-head" }, heading("h2", course, "", "list-heading")));
+  const failed = journalEntries().filter((entry) => entry.recording?.transfer === "failed");
+  if (failed.length) {
+    listPane.append(
+      notice(
+        `${failed.length} ${failed.length === 1 ? "recording" : "recordings"} not sent`,
+        "The server could not be reached. Everything is saved on this device.",
+        commandButton("retry-list", "Try again", () => retryTransfer(failed[0], "list-heading"), "button small"),
       ),
     );
   }
-
-  const body = append(element("div", { className: "journal-body" }), detail, timeline);
-  contentPanel.append(append(element("div", { className: "journal-layout" }), header, body));
-  capture.addEventListener("click", openCapture);
-  bindMediaInteractions(detail, entry);
-}
-
-function verdictButton(value) {
-  return button(`verdict-button${state.selectedVerdict === value ? " is-selected" : ""}`, value, {
-    "data-verdict": value,
-    "aria-pressed": String(state.selectedVerdict === value),
-  });
-}
-
-function renderFeedbackSuccess(entry) {
-  const back = button("secondary-button", "Return to queue");
-  back.addEventListener("click", () => {
-    entry.status = "reviewed";
-    entry.feedback = state.feedbackText;
-    entry.verdict = state.selectedVerdict;
-    state.feedbackSent = false;
-    state.queueFilter = "review";
-    const next = queueEntries().find((item) => item.id !== entry.id);
-    if (next) {
-      state.selectedTeacherEntry = next.id;
-    }
-    render();
-  });
-  contentPanel.append(
-    append(
-      element("section", { className: "success-state" }),
-      statusPill("queued"),
-      element("h2", { text: "Feedback queued" }),
-      element("p", {
-        text: "The simulated feedback is now waiting to sync. Lea can keep practicing while either side is offline.",
+  listPane.append(
+    element("ul", { className: "rows" }, ...journalEntries().map((entry) => element("li", {}, journalRow(entry)))),
+    element(
+      "div",
+      { className: "list-foot" },
+      state.online
+        ? statusLabel("Lea's iPhone is online", "online", "soft")
+        : statusLabel("Lea's iPhone is offline", "offline", "soft"),
+      commandButton("connection", state.online ? "Go offline" : "Go online", toggleConnection, "button line small"),
+      button("new-entry", "button", "New entry", {}, () => {
+        leaveEntry();
+        state.creating = { goal: "" };
+        state.view = "entry";
+        render("detail-heading");
       }),
-      back,
     ),
   );
 }
 
-function renderTeacher() {
-  const entry = selectedEntry(state.selectedTeacherEntry);
-  if (state.feedbackSent) {
-    renderFeedbackSuccess(entry);
-    return;
-  }
+function stepBar(current) {
+  return element(
+    "ol",
+    { className: "steps", attributes: { "aria-label": "Steps" } },
+    ...["Goal", "Recording", "Submission"].map((title, index) =>
+      element("li", {
+        text: title,
+        className: index < current ? "done" : "",
+        attributes: index === current ? { "aria-current": "step" } : {},
+      }),
+    ),
+  );
+}
 
-  const openStudent = commandButton("Open student", "open-student", "secondary-button");
-  const jumpComposer = button("primary-button", "Write feedback", { "data-command": "focus-feedback" });
-  const actions = append(element("div", { className: "button-row" }), openStudent, jumpComposer);
-  contentPanel.append(detailHeader(entry, actions));
+function backButton(label) {
+  return button("back", "back narrow-only", `‹ ${label}`, {}, closeEntry);
+}
 
-  const evidence = element("section", { className: "evidence-column" });
-  evidence.append(
-    element("span", { className: "section-label", text: "Evidence · practice audio" }),
-    mediaStage(entry),
-    humanNote(entry),
-  );
+function errorText(id) {
+  return state.error ? element("p", { className: "error", text: state.error, attributes: { id } }) : null;
+}
 
-  const composer = element("aside", { className: "composer-column", attributes: { "aria-label": "Feedback composer" } });
-  composer.append(element("span", { className: "section-label", text: "Verdict" }));
-  const verdicts = append(
-    element("div", { className: "verdict-group", attributes: { role: "group", "aria-label": "Feedback verdict" } }),
-    verdictButton("On track"),
-    verdictButton("Needs revision"),
-    verdictButton("Next goal"),
-  );
-  const form = element("form", { className: "feedback-form" });
-  const feedbackId = "feedback-text";
-  const textarea = element("textarea", {
-    attributes: { id: feedbackId, name: "feedback", required: "", maxlength: "500" },
-  });
-  textarea.value = state.feedbackText;
-  const addMarker = commandButton(
-    `Add marker at ${formatTime(state.playbackSecond)}`,
-    "add-marker",
-    "secondary-button",
-  );
-  const submit = button("command-button", "Send feedback", { type: "submit" });
-  submit.append(simulationTag());
-  const footer = append(element("div", { className: "composer-footer" }), addMarker, submit);
-  form.append(
-    element("label", { attributes: { for: feedbackId }, text: "Private feedback for this entry" }),
-    textarea,
-    footer,
-  );
-  composer.append(
-    verdicts,
-    form,
-    element("p", {
-      className: "privacy-note",
-      text: `Visible only to ${entry.student} and ${presentationFixture.course} teachers. Feedback syncs when either side is online.`,
-    }),
-  );
-  contentPanel.append(append(element("div", { className: "teacher-detail-grid" }), evidence, composer));
+/** Links the field that the error is about with its text. */
+function invalidFor(key) {
+  return state.error && state.errorKey === key ? { "aria-invalid": "true", "aria-describedby": "send-error" } : {};
+}
 
-  jumpComposer.addEventListener("click", () => textarea.focus());
-  openStudent.addEventListener("click", () => {
-    state.role = "student";
-    state.selectedStudentEntry = entry.id;
-    render();
-    announce(`${entry.student}'s student view opened.`);
+function showError(message, key) {
+  state.error = message;
+  state.errorKey = key;
+  render(key);
+  announce(message);
+}
+
+function renderNewEntry(page) {
+  const goal = element("textarea", {
+    className: "field",
+    attributes: {
+      "data-key": "goal",
+      "aria-labelledby": "goal-title",
+      maxlength: "500",
+      ...(state.error ? { "aria-invalid": "true", "aria-describedby": "goal-error" } : {}),
+    },
   });
-  composer.querySelectorAll("[data-verdict]").forEach((node) => {
-    node.addEventListener("click", () => {
-      state.selectedVerdict = node.dataset.verdict;
-      renderContent();
-      announce(`${state.selectedVerdict} selected.`);
-    });
+  goal.value = state.creating.goal;
+  goal.addEventListener("input", () => {
+    state.creating.goal = goal.value;
   });
-  textarea.addEventListener("input", () => {
-    state.feedbackText = textarea.value;
-  });
-  addMarker.addEventListener("click", () => {
-    const seconds = Math.min(entry.duration - 1, Math.max(1, state.playbackSecond));
-    const marker = {
-      id: `${entry.id}-demo-${entry.markers.length + 1}`,
-      seconds,
-      text: "New teacher note",
-    };
-    entry.markers.push(marker);
-    state.selectedMarker = marker.id;
-    renderContent();
-    announce(`Marker added at ${formatTime(seconds)}. No data was sent.`);
-  });
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    state.feedbackText = textarea.value.trim();
-    if (!state.feedbackText) {
-      textarea.setCustomValidity("Add feedback before sending.");
-      textarea.reportValidity();
+  const title = heading("h2", "What are you practising?", "title-large", "detail-heading");
+  title.id = "goal-title";
+
+  const create = () => {
+    const text = state.creating.goal.trim();
+    if (!text) {
+      showError("Add a practice goal before saving.", "goal");
       return;
     }
-    textarea.setCustomValidity("");
-    state.feedbackSent = true;
-    announce("Feedback queued in this simulated browser session.");
-    renderContent();
-  });
-  bindMediaInteractions(evidence, entry);
+    const entry = {
+      id: `lea-new-${state.entries.length}`,
+      student,
+      title: text,
+      listDate: "Today",
+      date: "Today",
+      status: "draft",
+      step: "reflect",
+      position: 0,
+      submitQueued: false,
+      recording: null,
+      reflection: "",
+      minutes: 1,
+      tags: "",
+    };
+    state.entries.unshift(entry);
+    state.creating = null;
+    state.error = null;
+    state.selected.student = entry.id;
+    render("detail-heading");
+    announce("Draft saved. Ready to record.");
+  };
+
+  append(
+    page,
+    stepBar(0),
+    title,
+    goal,
+    errorText("goal-error"),
+    element(
+      "div",
+      { className: "actions" },
+      button("create", "button", "Prepare recording", {}, create),
+      button("cancel", "button line", "Cancel", {}, closeEntry),
+      element("p", { className: "foot", text: "Only you can see it until you submit." }),
+    ),
+  );
 }
 
-function renderContent() {
-  contentPanel.replaceChildren();
-  if (state.role === "teacher") {
-    renderTeacher();
+function finishRecording() {
+  globalThis.clearInterval(recordingTimer);
+  const { entry, seconds } = recording;
+  recording = null;
+  entry.recording = { length: Math.max(1, seconds), transfer: state.online ? "done" : "waiting" };
+  entry.position = 0;
+  entry.step = "reflect";
+}
+
+function renderRecord(page, entry) {
+  const active = recording?.entry === entry;
+  const time = element("p", { className: "recording-time", text: formatTime(active ? recording.seconds : 0) });
+  if (active) {
+    recording.time = time;
+  }
+  const toggle = commandButton("record", active ? "Stop and save" : "Start recording", () => {
+    if (recording?.entry === entry) {
+      finishRecording();
+      render("detail-heading");
+      announce("Simulated recording saved.");
+      return;
+    }
+    stopPlayback();
+    recording = { entry, seconds: 0 };
+    recordingTimer = globalThis.setInterval(() => {
+      recording.seconds += 1;
+      recording.time.textContent = formatTime(recording.seconds);
+    }, 1000);
+    render();
+    announce("Simulated recording started. No microphone is used.");
+  });
+  toggle.prepend(element("span", { className: active ? "record-square" : "record-dot", attributes: { "aria-hidden": "true" } }));
+
+  append(
+    page,
+    stepBar(1),
+    element(
+      "div",
+      { className: "stack" },
+      element("p", { className: "sub", text: "Your goal" }),
+      heading("h2", entry.title, "", "detail-heading"),
+    ),
+    element(
+      "div",
+      { className: "stack" },
+      active
+        ? statusLabel("Recording now", "dot", "alert", "large")
+        : statusLabel("Ready to record", "circle", "soft", "large"),
+      time,
+      element("p", { className: "foot", text: "No microphone is used here. The timer is simulated." }),
+    ),
+    element(
+      "div",
+      { className: "actions" },
+      toggle,
+      element("p", {
+        className: "foot",
+        text: "Saved on this device, even without a connection. Only you can see it until you submit.",
+      }),
+    ),
+  );
+}
+
+function studentRecording(entry) {
+  const failed = entry.recording.transfer === "failed";
+  return element(
+    "section",
+    { className: "ruled" },
+    element(
+      "div",
+      { className: "row-line" },
+      element("h3", { text: "Recording" }),
+      entry.status === "draft" ? transferStatus(entry.recording.transfer) : null,
+    ),
+    recordingPanel(entry, entry.feedback ? lettered(entry.feedback.marks) : []),
+    failed
+      ? notice(
+          "Recording not sent",
+          "The server could not be reached. Everything is saved on this device.",
+          commandButton("retry", "Try again", () => retryTransfer(entry), "button small"),
+        )
+      : null,
+  );
+}
+
+function setStep(entry, step) {
+  entry.step = step;
+  state.error = null;
+  render("detail-heading");
+}
+
+function keepAsDraft(entry) {
+  entry.step = "reflect";
+  state.error = null;
+  if (narrow.matches) {
+    closeEntry();
   } else {
-    renderStudent();
+    render();
+  }
+  announce("Saved as a draft.");
+}
+
+function renderReflect(page, entry) {
+  const field = element("textarea", {
+    className: "field",
+    attributes: {
+      "data-key": "reflection",
+      "aria-label": "Your reflection, optional",
+      placeholder: "Optional",
+      maxlength: "10000",
+    },
+  });
+  field.value = entry.reflection;
+  field.addEventListener("input", () => {
+    entry.reflection = field.value;
+  });
+  append(
+    page,
+    stepBar(1),
+    goalAndDate(entry),
+    studentRecording(entry),
+    element("div", { className: "stack" }, element("h3", { text: "What did you notice?" }), field),
+    entryFacts(entry),
+    element(
+      "div",
+      { className: "actions" },
+      button("continue", "button", "Continue to submission", {}, () => setStep(entry, "check")),
+      button("keep", "button line", "Keep as draft", {}, () => keepAsDraft(entry)),
+    ),
+  );
+}
+
+function submitEntry(entry) {
+  if (entry.recording.transfer === "failed") {
+    showError("One recording could not be sent. Try it again before submitting.", "submit");
+    return;
+  }
+  state.error = null;
+  if (state.online) {
+    entry.status = "submitted";
+    entry.recording.transfer = "done";
+  } else {
+    entry.submitQueued = true;
+  }
+  render("detail-heading");
+  announce(state.online ? "Submitted. No request was sent." : "Waiting for a connection.");
+}
+
+function renderCheck(page, entry) {
+  page.replaceChildren();
+  append(
+    page,
+    stepBar(2),
+    button("previous", "back", "‹ Back", {}, () => setStep(entry, "reflect")),
+    heading("h2", "Ready to submit?", "title-large", "detail-heading"),
+    element(
+      "div",
+      { className: "stack" },
+      element("h3", { text: entry.title }),
+      element("p", { className: "sub", text: entry.date }),
+    ),
+    studentRecording(entry),
+    reflectionSection("Your reflection", entry),
+    entryFacts(entry),
+    element(
+      "section",
+      { className: "ruled" },
+      element("h3", { text: "After you submit" }),
+      element("p", {
+        text: `The teachers of ${course} can see and hear this entry. You can no longer change or delete it.`,
+      }),
+    ),
+    element(
+      "div",
+      { className: "actions" },
+      errorText("submit-error"),
+      commandButton("submit", "Submit", () => submitEntry(entry)),
+      button("keep", "button line", "Keep as draft", {}, () => keepAsDraft(entry)),
+      state.online
+        ? null
+        : element("p", { className: "foot", text: "You are offline. The entry is sent as soon as there is a connection." }),
+    ),
+  );
+}
+
+function renderReceipt(page, entry) {
+  const queued = entry.submitQueued;
+  const symbol = element("span", { className: `receipt-symbol status ${queued ? "wait" : ""}` }, icon(queued ? "clock" : "checkFilled"));
+  append(
+    page,
+    element(
+      "div",
+      { className: "stack" },
+      symbol,
+      heading("h2", queued ? "Waiting for a connection" : "Submitted", "title-large", "detail-heading"),
+      element("p", {
+        text: queued
+          ? "Your teachers cannot see it yet. It is sent as soon as there is a connection."
+          : `The teachers of ${course} can see it now. Their feedback appears in this entry.`,
+      }),
+    ),
+    element(
+      "div",
+      { className: "stack" },
+      element("h3", { text: entry.title }),
+      element("p", { className: "sub", text: entry.date }),
+    ),
+    studentRecording(entry),
+    reflectionSection("Your reflection", entry),
+    element(
+      "div",
+      { className: queued ? "actions" : "actions narrow-only" },
+      button("done", "button narrow-only", "Done", {}, closeEntry),
+      queued
+        ? button("withdraw", "button line", "Back to draft", {}, () => {
+            entry.submitQueued = false;
+            setStep(entry, "check");
+          })
+        : null,
+    ),
+  );
+}
+
+function renderDetails(page, entry) {
+  append(
+    page,
+    element("div", { className: "stack" }, entryStatus(entry), goalAndDate(entry)),
+    studentRecording(entry),
+    feedbackSection(entry),
+    reflectionSection("Your reflection", entry),
+    entryFacts(entry),
+  );
+}
+
+function renderStudentEntry() {
+  const page = element("div", { className: "page" }, backButton("Journal"));
+  detailPane.append(page);
+  if (state.creating) {
+    renderNewEntry(page);
+    return;
+  }
+  const entry = findEntry(state.selected.student);
+  if (entry.status === "reviewed") {
+    renderDetails(page, entry);
+  } else if (entry.status === "submitted" || entry.submitQueued) {
+    renderReceipt(page, entry);
+  } else if (!entry.recording) {
+    renderRecord(page, entry);
+  } else if (entry.step === "check") {
+    renderCheck(page, entry);
+  } else {
+    renderReflect(page, entry);
   }
 }
 
-function updateChrome() {
-  const teacherMode = state.role === "teacher";
-  personaName.textContent = teacherMode ? presentationFixture.teacher : presentationFixture.student;
-  personaInitials.textContent = teacherMode ? "AB" : "LS";
-  const waiting = state.entries.filter((entry) => ["queued", "failed"].includes(entry.status)).length;
-  syncSummary.textContent = teacherMode
-    ? "Online · feedback queue ready"
-    : `Offline · ${waiting} ${waiting === 1 ? "item" : "items"} waiting`;
-  courseCount.textContent = teacherMode
-    ? `${state.entries.filter((entry) => ["submitted", "queued"].includes(entry.status)).length} to review`
-    : `${state.entries.filter((entry) => entry.student === presentationFixture.student).length} entries`;
-  document.querySelectorAll("[data-role]").forEach((node) => {
-    const active = node.dataset.role === state.role;
-    node.classList.toggle("is-active", active);
-    node.setAttribute("aria-pressed", String(active));
+// Teacher
+
+function selectFirstInQueue() {
+  state.selected.teacher = queueEntries()[0]?.id ?? null;
+}
+
+function renderQueue() {
+  const tab = (value, label) =>
+    button(
+      `filter-${value}`,
+      "",
+      `${label} ${queueEntries(value).length}`,
+      { "aria-pressed": String(state.filter === value) },
+      () => {
+        leaveEntry();
+        state.filter = value;
+        selectFirstInQueue();
+        render();
+        announce(`${label}: ${queueEntries().length} entries.`);
+      },
+    );
+  listPane.append(
+    element("div", { className: "pane-head" }, heading("h2", course, "", "list-heading")),
+    element(
+      "div",
+      { className: "tabs", attributes: { role: "group", "aria-label": "Submissions" } },
+      tab("review", "To review"),
+      tab("reviewed", "Reviewed"),
+    ),
+  );
+  const rows = queueEntries().map((entry) => {
+    const current = entry.id === state.selected.teacher;
+    const row = button(`row-${entry.id}`, "row", "", current ? { "aria-current": "true" } : {}, () => openEntry(entry.id));
+    append(
+      row,
+      element(
+        "span",
+        { className: "row-line" },
+        element("span", { className: "row-title", text: entry.student }),
+        element("span", { className: "sub tabular", text: formatTime(entry.recording.length) }),
+      ),
+      element("span", { className: "sub", text: entry.title }),
+    );
+    return element("li", {}, row);
   });
+  listPane.append(
+    rows.length
+      ? element("ul", { className: "rows" }, ...rows)
+      : element("p", {
+          className: "pane-text sub",
+          text: state.filter === "review" ? "New submissions will appear here." : "Submissions you have reviewed will appear here.",
+        }),
+  );
 }
 
-function render() {
-  updateChrome();
-  renderSidebar();
-  renderContent();
+function draftFor(entry) {
+  entry.draft ??= { verdict: null, text: "", marks: [] };
+  return entry.draft;
 }
 
-function resetCapture() {
-  globalThis.clearInterval(recordingTimer);
-  state.recording = false;
-  state.recordingSeconds = 0;
-  state.recordingMarkers = 0;
-  consentCheckbox.checked = false;
-  captureToggle.disabled = true;
-  captureMarker.disabled = true;
-  captureToggle.textContent = "Start recording";
-  captureTimer.textContent = "0:00";
-  captureState.textContent = "Ready to record";
-}
-
-function openCapture() {
-  resetCapture();
-  captureDialog.showModal();
-  consentCheckbox.focus();
-}
-
-function finishCapture() {
-  globalThis.clearInterval(recordingTimer);
-  state.recording = false;
-  const newEntry = {
-    id: `local-capture-${state.entries.length + 1}`,
-    student: presentationFixture.student,
-    title: "New private practice recording",
-    date: "Today",
-    time: "Now",
-    duration: Math.max(1, state.recordingSeconds),
-    practiceDuration: "Just now",
-    medium: "Audio",
-    status: "local",
-    note: `${state.recordingMarkers} ${state.recordingMarkers === 1 ? "marker" : "markers"} added during capture.`,
-    tags: ["new take"],
-    markers: [],
-  };
-  state.entries.unshift(newEntry);
-  state.selectedStudentEntry = newEntry.id;
-  captureDialog.close();
+function addMark(entry) {
+  const draft = draftFor(entry);
+  const seconds = Math.floor(entry.position);
+  let mark = draft.marks.find((item) => item.seconds === seconds);
+  const exists = Boolean(mark);
+  if (!exists) {
+    mark = { id: `${entry.id}-${seconds}`, seconds, note: "" };
+    draft.marks.push(mark);
+  }
   render();
-  announce("A local-only practice entry was added. Nothing left this browser.");
+  announce(exists ? `There is already a mark at ${formatTime(seconds)}.` : `Mark set at ${formatTime(seconds)}.`);
 }
 
-function populateLiveWaveform() {
-  liveWaveform.replaceChildren();
-  waveformHeights.slice(0, 32).forEach((height) => {
-    const bar = element("span", { className: "wave-bar" });
-    bar.style.height = `${height}%`;
-    liveWaveform.append(bar);
+function draftMarkList(entry, marks) {
+  const draft = draftFor(entry);
+  const list = element("ul", { className: "notes" });
+  marks.forEach((mark, index) => {
+    const play = button(`note-${mark.id}`, "", "", { "data-mark": mark.id }, () => playMark(entry, mark));
+    play.setAttribute("aria-label", `Play from mark ${mark.letter} at ${formatTime(mark.seconds)}`);
+    append(play, markBox(mark.letter), element("span", { className: "foot tabular", text: formatTime(mark.seconds) }));
+    const remove = button(`remove-${mark.id}`, "text-button", "Remove mark", { "aria-label": `Remove mark ${mark.letter}` }, () => {
+      draft.marks = draft.marks.filter((item) => item !== mark);
+      const next = marks[index + 1] ?? marks[index - 1];
+      render(next ? `remove-${next.id}` : "add-mark");
+      announce(`Mark ${mark.letter} removed.`);
+    });
+    const input = element("textarea", {
+      className: "field note-field",
+      attributes: {
+        rows: "2",
+        "data-key": `text-${mark.id}`,
+        "aria-label": `Note for mark ${mark.letter}`,
+        placeholder: "Note",
+        maxlength: "1000",
+        ...invalidFor(`text-${mark.id}`),
+      },
+    });
+    input.value = mark.note;
+    input.addEventListener("input", () => {
+      mark.note = input.value;
+    });
+    list.append(
+      element(
+        "li",
+        { className: "draft-note", attributes: { "data-note": mark.id } },
+        element("div", { className: "draft-note-head" }, play, remove),
+        input,
+      ),
+    );
   });
+  return list;
+}
+
+function sendFeedback(entry) {
+  const draft = draftFor(entry);
+  if (!draft.verdict) {
+    showError("Choose a status before sending.", "verdict-accepted");
+    return;
+  }
+  if (!draft.text.trim()) {
+    showError("Write a comment before sending.", "comments");
+    return;
+  }
+  const unnamed = draft.marks.find((mark) => !mark.note.trim());
+  if (unnamed) {
+    showError("Add a note to every mark, or remove the mark.", `text-${unnamed.id}`);
+    return;
+  }
+  stopPlayback();
+  entry.feedback = { verdict: draft.verdict, text: draft.text.trim(), date: "Today", marks: draft.marks };
+  entry.draft = undefined;
+  entry.status = "reviewed";
+  state.sent = entry.id;
+  state.error = null;
+  render("detail-heading");
+  announce("Feedback sent. No request was made.");
+}
+
+function composer(entry, marks) {
+  const draft = draftFor(entry);
+  const choices = element(
+    "div",
+    { className: "segmented", attributes: { role: "radiogroup", "aria-label": "Status", ...invalidFor("verdict-accepted") } },
+    ...Object.entries(verdicts).map(([value, { label }]) => {
+      const radio = element("input", {
+        attributes: { type: "radio", name: "verdict", value, "data-key": `verdict-${value}` },
+      });
+      radio.checked = draft.verdict === value;
+      radio.addEventListener("change", () => {
+        draft.verdict = value;
+      });
+      return element("label", {}, radio, element("span", { text: label }));
+    }),
+  );
+  const comments = element("textarea", {
+    className: "field",
+    attributes: {
+      "data-key": "comments",
+      "aria-label": "Comments",
+      placeholder: "Comments",
+      maxlength: "10000",
+      ...invalidFor("comments"),
+    },
+  });
+  comments.value = draft.text;
+  comments.addEventListener("input", () => {
+    draft.text = comments.value;
+  });
+  const submit = button("send", "button", "Send feedback", { type: "submit" });
+  submit.append(simulationTag());
+  const form = element(
+    "form",
+    { className: "composer", attributes: { novalidate: "", "aria-label": "Feedback" } },
+    element("h3", { text: "Feedback" }),
+    choices,
+    comments,
+    marks.length ? draftMarkList(entry, marks) : element("p", { className: "foot", text: "Marks you add appear here." }),
+    errorText("send-error"),
+    submit,
+    element("p", {
+      className: "foot",
+      text: `Only ${entry.student.split(" ")[0]} and the teachers of this course see this.`,
+    }),
+  );
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendFeedback(entry);
+  });
+  return form;
+}
+
+function renderSent(page) {
+  const entry = findEntry(state.sent);
+  const next = queueEntries("review")[0];
+  append(
+    page,
+    statusLabel("Feedback sent", "checkFilled", "ok", "large"),
+    heading("h2", entry.title, "", "detail-heading"),
+    element("p", { text: `${entry.student} can see it now.` }),
+    element(
+      "div",
+      { className: "actions" },
+      button("next", "button", next ? "Next submission" : "Back to the queue", {}, () => {
+        leaveEntry();
+        state.filter = "review";
+        selectFirstInQueue();
+        state.view = next ? "entry" : "list";
+        render(next ? "detail-heading" : "list-heading");
+      }),
+    ),
+  );
+}
+
+function renderTeacherEntry() {
+  if (state.sent) {
+    const page = element("div", { className: "page" }, backButton("Submissions"));
+    detailPane.append(page);
+    renderSent(page);
+    return;
+  }
+  const entry = findEntry(state.selected.teacher);
+  if (!entry) {
+    detailPane.append(
+      element(
+        "div",
+        { className: "page" },
+        backButton("Submissions"),
+        heading("h2", "Nothing to review", "", "detail-heading"),
+        element("p", { className: "sub", text: "New submissions will appear here." }),
+      ),
+    );
+    return;
+  }
+  const open = entry.status === "submitted";
+  const marks = lettered(open ? draftFor(entry).marks : entry.feedback.marks);
+  const add = open ? button("add-mark", "button line small add-mark", `Set mark at ${formatTime(entry.position)}`, {}, () => addMark(entry)) : null;
+  const page = element(
+    "div",
+    { className: "page" },
+    backButton("Submissions"),
+    element(
+      "div",
+      { className: "stack" },
+      element("p", { className: "sub", text: `${entry.student}, ${entry.date}` }),
+      heading("h2", entry.title, "", "detail-heading"),
+    ),
+    recordingPanel(entry, marks, add),
+    reflectionSection("Reflection", entry),
+    open ? null : feedbackSection(entry),
+  );
+  detailPane.append(open ? element("div", { className: "review" }, page, composer(entry, marks)) : page);
+}
+
+// Page
+
+function isShown(node) {
+  return Boolean(node) && node.getClientRects().length > 0;
+}
+
+function findKey(key) {
+  return key ? app.querySelector(`[data-key="${CSS.escape(key)}"]`) : null;
+}
+
+function render(focusKey) {
+  const active = document.activeElement;
+  const key = focusKey ?? (app.contains(active) ? active.dataset.key : null);
+  panel = null;
+  listPane.replaceChildren();
+  detailPane.replaceChildren();
+  app.dataset.view = state.view;
+  if (state.role === "teacher") {
+    renderQueue();
+    renderTeacherEntry();
+  } else {
+    renderJournal();
+    renderStudentEntry();
+  }
+  document.querySelectorAll("[data-role]").forEach((node) => {
+    node.setAttribute("aria-pressed", String(node.dataset.role === state.role));
+  });
+  panel?.layout();
+  panel?.update();
+
+  if (!key) {
+    return;
+  }
+  // The control that was used may be gone or hidden; then the heading of what replaced it gets focus.
+  let target = findKey(key);
+  if (!isShown(target)) {
+    target = [findKey("detail-heading"), findKey("list-heading")].find(isShown);
+  }
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "nearest" });
 }
 
 document.querySelectorAll("[data-role]").forEach((node) => {
   node.addEventListener("click", () => {
+    leaveEntry();
     state.role = node.dataset.role;
-    state.feedbackSent = false;
-    state.selectedMarker = null;
+    state.view = "list";
+    if (state.role === "teacher" && !queueEntries().some((entry) => entry.id === state.selected.teacher)) {
+      selectFirstInQueue();
+    }
     render();
-    announce(`${node.textContent.trim()} demo opened.`);
+    announce(`${node.textContent.trim()} view.`);
   });
 });
 
 document.querySelector("#reset-demo").addEventListener("click", () => {
-  state = freshState();
-  resetCapture();
-  render();
-  announce("Demo reset to the original mock data.");
-});
-
-document.querySelector("#sync-command").addEventListener("click", () => {
-  let changed = 0;
-  state.entries.forEach((entry) => {
-    if (entry.status === "failed") {
-      entry.status = "queued";
-      changed += 1;
-    } else if (entry.status === "queued") {
-      entry.status = "submitted";
-      changed += 1;
-    }
-  });
-  render();
-  announce(
-    changed > 0
-      ? `${changed} mock items advanced to their next sync state. No request was sent.`
-      : "Everything in the mock queue is already current.",
-  );
-});
-
-consentCheckbox.addEventListener("change", () => {
-  captureToggle.disabled = !consentCheckbox.checked;
-  captureState.textContent = consentCheckbox.checked ? "Consent confirmed · ready" : "Ready to record";
-});
-
-captureToggle.addEventListener("click", () => {
-  if (!state.recording) {
-    state.recording = true;
-    captureMarker.disabled = false;
-    captureToggle.textContent = "Save recording";
-    captureState.textContent = "Recording locally · no microphone is active";
-    recordingTimer = globalThis.setInterval(() => {
-      state.recordingSeconds += 1;
-      captureTimer.textContent = formatTime(state.recordingSeconds);
-      liveWaveform.querySelectorAll(".wave-bar").forEach((bar, index) => {
-        bar.classList.toggle("is-active", index % 5 === state.recordingSeconds % 5);
-      });
-    }, 1000);
-    announce("Simulated local recording started.");
-  } else {
-    finishCapture();
-  }
-});
-
-captureMarker.addEventListener("click", () => {
-  state.recordingMarkers += 1;
-  captureState.textContent = `${state.recordingMarkers} ${state.recordingMarkers === 1 ? "marker" : "markers"} added`;
-  announce(`Capture marker ${state.recordingMarkers} added at ${formatTime(state.recordingSeconds)}.`);
-});
-
-captureDialog.addEventListener("close", () => {
+  stopPlayback();
   globalThis.clearInterval(recordingTimer);
-  state.recording = false;
+  recording = null;
+  state = freshState();
+  render();
+  announce("Demo reset to the mock data.");
 });
 
-populateLiveWaveform();
+globalThis.addEventListener("resize", () => panel?.layout());
+
 render();

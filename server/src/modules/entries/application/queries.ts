@@ -1,5 +1,5 @@
 /** Entry read projections shared by v1 entry and review adapters. */
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { PracticeEntry, Prisma, PrismaClient } from '@prisma/client';
 import { requireCourseRole } from '../../courses/application/authorization.js';
 import { requireVisibleCourseEntry } from './authorization.js';
 import { ErrorCodes } from '../../../platform/http/errorCodes.js';
@@ -7,18 +7,27 @@ import { ApiError } from '../../../platform/http/errors.js';
 import { requireEnum } from '../../../platform/http/input.js';
 import {
   collectPageWithinByteBudget,
-  MAX_ENTRY_ROWS_PER_FETCH,
   MAX_NESTED_ROWS_PER_FETCH,
   parsePageLimit,
 } from '../../../platform/http/pagination.js';
 import { toEntryResponseDto, toEntrySummaryDto } from './dto.js';
+
+/** Marks read in playing order wherever they are shown. */
+const CAPTURE_MARKER_ORDER = [
+  { timeSeconds: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.CaptureMarkerOrderByWithRelationInput[];
+
+type EntryPosition = Pick<PracticeEntry, 'id' | 'practiceDate' | 'createdAt'>;
+/** A client cursor for the first batch, the last row read for every later one. */
+type EntryAnchor = string | EntryPosition | undefined;
 
 const ENTRY_STATUSES = ['draft', 'submitted', 'reviewed'] as const;
 
 export async function readAccessibleEntry(prisma: PrismaClient, userId: string, entryId: string) {
   const entry = await prisma.practiceEntry.findUnique({
     where: { id: entryId },
-    include: { artifacts: true, captureMarkers: true },
+    include: { artifacts: true, captureMarkers: { orderBy: CAPTURE_MARKER_ORDER } },
   });
   if (!entry) throw new ApiError(404, ErrorCodes.ENTRY_NOT_FOUND, 'Entry not found');
   await requireVisibleCourseEntry(prisma, userId, entry);
@@ -83,11 +92,11 @@ export async function readEntryPage(
   return collectPageWithinByteBudget(
     cursor,
     limit,
-    MAX_ENTRY_ROWS_PER_FETCH,
-    async (batchCursor, take) =>
+    MAX_NESTED_ROWS_PER_FETCH,
+    async (after: EntryAnchor, take: number) =>
       prisma.practiceEntry.findMany({
-        ...(await entryBatchQuery(prisma, visibleWhere, batchCursor, take)),
-        include: { artifacts: true, captureMarkers: true },
+        ...(await entryBatchQuery(prisma, visibleWhere, after, take)),
+        include: { artifacts: true, captureMarkers: { orderBy: CAPTURE_MARKER_ORDER } },
       }),
     toEntryResponseDto
   );
@@ -109,9 +118,9 @@ export async function readReviewQueuePage(
     cursor,
     limit,
     MAX_NESTED_ROWS_PER_FETCH,
-    async (batchCursor, take) =>
+    async (after: EntryAnchor, take: number) =>
       prisma.practiceEntry.findMany({
-        ...(await entryBatchQuery(prisma, visibleWhere, batchCursor, take)),
+        ...(await entryBatchQuery(prisma, visibleWhere, after, take)),
         include: { artifacts: true, _count: { select: { captureMarkers: true } } },
       }),
     (entry) => ({
@@ -125,10 +134,12 @@ export async function readReviewQueuePage(
 async function entryBatchQuery(
   prisma: PrismaClient,
   visibleWhere: Prisma.PracticeEntryWhereInput,
-  cursor: string | undefined,
+  after: EntryAnchor,
   limit: number
 ) {
-  const cursorFilter = await buildCursorFilter(prisma, visibleWhere, cursor);
+  const position =
+    typeof after === 'string' ? await findCursorPosition(prisma, visibleWhere, after) : after;
+  const cursorFilter = position && rowsAfter(position);
   return {
     where: { ...visibleWhere, ...(cursorFilter ? { OR: cursorFilter } : {}) },
     orderBy: [
@@ -140,12 +151,11 @@ async function entryBatchQuery(
   };
 }
 
-async function buildCursorFilter(
+async function findCursorPosition(
   prisma: PrismaClient,
   visibleWhere: Prisma.PracticeEntryWhereInput,
-  cursor: string | undefined
-): Promise<Prisma.PracticeEntryWhereInput['OR'] | undefined> {
-  if (!cursor) return undefined;
+  cursor: string
+): Promise<EntryPosition> {
   // The anchor may have left the filtered status (e.g. reviewed after page 1); it still marks the position.
   // Without a studentId scope (teacher lists) the anchor must still never be a hidden draft.
   const { status: _status, ...anchorScope } = visibleWhere;
@@ -157,6 +167,10 @@ async function buildCursorFilter(
     select: { practiceDate: true, createdAt: true, id: true },
   });
   if (!entry) throw new ApiError(400, ErrorCodes.VALIDATION_ERROR, 'Invalid cursor');
+  return entry;
+}
+
+function rowsAfter(entry: EntryPosition): Prisma.PracticeEntryWhereInput[] {
   return [
     { practiceDate: { lt: entry.practiceDate } },
     { practiceDate: entry.practiceDate, createdAt: { lt: entry.createdAt } },

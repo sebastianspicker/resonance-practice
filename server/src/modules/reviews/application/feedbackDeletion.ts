@@ -14,6 +14,21 @@ export async function deleteFeedbackForTargets(
   await deleteTargetFeedback(tx, 'entry', [entryId]);
 }
 
+/**
+ * Keep what teachers wrote about a recording that is being withdrawn. It still names that recording,
+ * so its time marks never appear on another one.
+ */
+export async function keepFeedbackOfWithdrawnArtifact(
+  tx: Prisma.TransactionClient,
+  entryId: string,
+  artifactId: string
+): Promise<void> {
+  await tx.feedback.updateMany({
+    where: { targetType: 'artifact', targetId: artifactId },
+    data: { entryId },
+  });
+}
+
 async function deleteTargetFeedback(
   tx: Prisma.TransactionClient,
   targetType: FeedbackTargetType,

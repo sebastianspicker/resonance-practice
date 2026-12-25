@@ -14,6 +14,7 @@ import { Issuer, type Client } from 'openid-client';
 import { randomToken } from '../../../platform/randomToken.js';
 import { oidcConfig } from '../../../platform/config.js';
 import { s256CodeChallenge } from './auth.js';
+import { issuerScopedSsoUserId } from './userId.js';
 
 // ── Prod auth code store ─────────────────────────────────────────────────────
 
@@ -198,11 +199,6 @@ export async function getOidcClient(): Promise<Client> {
 
 // ── User identity helpers ────────────────────────────────────────────────────
 
-/** Stable internal IDs derive from issuer and subject without exposing either in user IDs. */
-function issuerScopedSsoUserId(issuer: string, subject: string): string {
-  return `sso:${crypto.createHash('sha256').update(`${issuer}\u0000${subject}`).digest('base64url').slice(0, 32)}`;
-}
-
 /** Resolve a token identity without ever treating an OIDC subject as globally unique. */
 export async function resolveIssuerScopedIdentity(
   prisma: PrismaClient,
@@ -214,18 +210,18 @@ export async function resolveIssuerScopedIdentity(
   const existing = await prisma.externalIdentity.findUnique({
     where: { issuer_subject: { issuer, subject } },
   });
-  if (existing) {
-    await prisma.user.update({ where: { id: existing.userId }, data: { displayName, globalRole } });
-    return existing.userId;
-  }
-
-  const userId = issuerScopedSsoUserId(issuer, subject);
+  const userId = existing?.userId ?? issuerScopedSsoUserId(issuer, subject);
+  // Upserts, because two devices may finish the very first sign-in at the same moment.
   await prisma.user.upsert({
     where: { id: userId },
     update: { displayName, globalRole },
     create: { id: userId, displayName, globalRole },
   });
-  await prisma.externalIdentity.create({ data: { issuer, subject, userId } });
+  await prisma.externalIdentity.upsert({
+    where: { issuer_subject: { issuer, subject } },
+    update: {},
+    create: { issuer, subject, userId },
+  });
   return userId;
 }
 

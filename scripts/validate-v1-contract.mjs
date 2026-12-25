@@ -21,6 +21,11 @@ const swiftNetworkingDirectory = join(
   rootDirectory,
   "ios/ResonanceApp/Sources/Core/Networking",
 );
+const swiftEntryModelsPath = join(
+  swiftNetworkingDirectory,
+  "APIEntryResponseModels.swift",
+);
+const serverModulesDirectory = join(rootDirectory, "server/src/modules");
 
 const contract = JSON.parse(readFileSync(contractPath, "utf8"));
 
@@ -128,6 +133,10 @@ const artifactSessionCreateRequestFields = requireStringArray(
   artifactSessions.createRequestFields,
   "artifactSessions.createRequestFields",
 );
+const artifactSessionCreateRequestOptionalFields = requireStringArray(
+  artifactSessions.createRequestOptionalFields,
+  "artifactSessions.createRequestOptionalFields",
+);
 const artifactSessionCreateResponseFields = requireStringArray(
   artifactSessions.createResponseFields,
   "artifactSessions.createResponseFields",
@@ -147,9 +156,39 @@ if (
   fail("artifactSessions.checksumSha256 must be padded base64 of 32 bytes");
 }
 
+const swiftEntryModels = readFileSync(swiftEntryModelsPath, "utf8");
+for (const [fields, type] of [
+  [reads.captureMarkerFields, "CaptureMarkerResponse"],
+  [reads.feedbackFields, "FeedbackResponse"],
+  [reads.feedbackMarkerFields, "MarkerResponse"],
+]) {
+  assertEqualSet(typeFields(swiftEntryModels, type, `iOS ${type}`), fields, `iOS ${type} fields`);
+}
+for (const kind of requireStringArray(sync.kindsWithoutBaseVersion, "sync.kindsWithoutBaseVersion")) {
+  if (!commandKinds.includes(kind)) fail(`kindsWithoutBaseVersion names unknown kind ${kind}`);
+}
+
+// Every contract route must be registered by a server module, and the reverse.
+const serverRoutes = sourceFiles(serverModulesDirectory, ".ts")
+  .filter((file) => file.includes("/http/"))
+  .flatMap((file) => [
+    ...readFileSync(file, "utf8").matchAll(/app\.(get|post|put|patch|delete)\(\s*'(\/api\/v1\/[^']+)'/g),
+  ])
+  .map(([, method, path]) => `${method.toUpperCase()} ${path}`);
+assertEqualSet(serverRoutes, contractRoutes, "server routes");
+
 const swiftNetworkingSource = sourceFiles(swiftNetworkingDirectory, ".swift")
   .map((file) => readFileSync(file, "utf8"))
   .join("\n");
+for (const [type, fields] of [
+  ["SyncCommand", commandFields],
+  ["SyncCommandResult", resultFields],
+]) {
+  const declared = new Set(typeFields(swiftNetworkingSource, type, `iOS ${type}`));
+  for (const field of fields) {
+    if (!declared.has(field)) fail(`iOS ${type} is missing ${field}`);
+  }
+}
 for (const kind of commandKinds) {
   if (!new RegExp(`case ${kind}\\b`).test(swiftNetworkingSource)) {
     fail(`iOS sync command kind is missing ${kind}`);
@@ -180,6 +219,7 @@ assertEqualSet(
     "artifact",
     "sizeBytes",
     "checksumSha256",
+    "consentConfirmedAt",
     "baseVersion",
   ],
   "iOS artifact create request DTO fields",
@@ -211,7 +251,10 @@ assertEqualSet(
   artifactDownloadResponseFields,
   "iOS artifact download response DTO fields",
 );
-for (const field of artifactSessionCreateRequestFields) {
+for (const field of [
+  ...artifactSessionCreateRequestFields,
+  ...artifactSessionCreateRequestOptionalFields,
+]) {
   if (field === "artifactId" || field === "type" || field === "durationSeconds")
     continue;
   if (!new RegExp(`let ${field}:`).test(swiftArtifactClient)) {

@@ -39,24 +39,43 @@ extension TaskExecutor {
         let localFileURL = try FileStore.containedMediaURL(atPath: artifact.localPath)
         let filePreparation = try await prepareArtifactFile(artifactId: artifact.id, at: localFileURL)
         try Task.checkCancellation()
+        // The submission of a lesson may have been taken back while its video was read.
+        guard item.modelContext != nil, !item.isDeleted else { throw CancellationError() }
         let sessionBaseVersion = try artifactSessionBaseVersion(
             item: item,
             payload: payload,
             entry: entry
         )
-        let session = try await apiClient.createArtifactSession(
-            accessToken: accessToken,
-            request: ArtifactSessionRequest(
-                operationId: item.id,
-                entryId: entry.id,
-                artifact: artifact,
-                sizeBytes: filePreparation.sizeBytes,
-                checksumSha256: filePreparation.checksumSha256,
-                baseVersion: sessionBaseVersion
+        let session: ArtifactSessionCreateResponse
+        do {
+            session = try await apiClient.createArtifactSession(
+                accessToken: accessToken,
+                request: ArtifactSessionRequest(
+                    operationId: item.id,
+                    entryId: entry.id,
+                    artifact: artifact,
+                    sizeBytes: filePreparation.sizeBytes,
+                    checksumSha256: filePreparation.checksumSha256,
+                    // Videos of earlier app versions were confirmed with their entry.
+                    consentConfirmedAt: artifact.type == .video
+                        ? artifact.consentConfirmedAt ?? entry.consentConfirmedAt : nil,
+                    baseVersion: sessionBaseVersion
+                )
             )
-        )
+        } catch let error as APIError {
+            guard error.error.code == SyncErrorCode.versionConflict,
+                  let currentVersion = error.error.currentVersion else { throw error }
+            // The server compares versions only while it knows no session for this upload. A recording is
+            // added to the entry and overwrites nothing, so the upload may start from the newer version.
+            try storeBaseVersion(currentVersion, of: artifact.id, in: item)
+            throw SyncError.commandRetryable(SyncErrorCode.versionConflict)
+        } catch let error as URLError where Self.neverReachedServer(error) {
+            // Without a session the upload can still be taken back.
+            try storeBaseVersion(nil, of: artifact.id, in: item)
+            throw error
+        }
         try Task.checkCancellation()
-        entry.serverVersion = session.currentVersion
+        entry.adoptVersionAfterUpload(session.currentVersion)
 
         guard session.completed != true,
               session.artifact.uploadState != UploadState.uploaded.rawValue else {
@@ -94,7 +113,7 @@ extension TaskExecutor {
             sessionId: session.sessionId
         )
         try Task.checkCancellation()
-        entry.serverVersion = completion.currentVersion
+        entry.adoptVersionAfterUpload(completion.currentVersion)
         markArtifactUploaded(artifact)
         // #lizard forgives: one linear job; its length is sequential steps, not mixed concerns
     }
@@ -108,13 +127,25 @@ extension TaskExecutor {
             return persistedVersion
         }
         let initialVersion = try baseVersion(for: entry)
-        guard case var .artifact(artifactPayload) = payload else {
+        guard case let .artifact(artifactPayload) = payload else {
             throw SyncError.payloadParseError("Artifact sync payload is incompatible with its task")
         }
-        artifactPayload.baseVersion = initialVersion
-        item.payloadJSON = try OutboxEnvelope(taskType: .syncArtifact, payload: .artifact(artifactPayload)).encodedJSON()
-        store.save()
+        try storeBaseVersion(initialVersion, of: artifactPayload.artifactId, in: item)
         return initialVersion
+    }
+
+    /// Errors that end a request before it is sent. A timeout or a lost connection leaves it open.
+    private static func neverReachedServer(_ error: URLError) -> Bool {
+        switch error.code {
+        case .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed, .dataNotAllowed: true
+        default: false
+        }
+    }
+
+    private func storeBaseVersion(_ version: Int?, of artifactId: String, in item: SyncQueueItem) throws {
+        let payload = OutboxPayload.artifact(.init(artifactId: artifactId, baseVersion: version))
+        item.payloadJSON = try OutboxEnvelope(taskType: .syncArtifact, payload: payload).encodedJSON()
+        store.save()
     }
 
     private func prepareArtifactFile(
@@ -158,6 +189,9 @@ extension TaskExecutor {
         for (header, value) in requiredHeaders {
             request.setValue(value, forHTTPHeaderField: header)
         }
+        // The file cannot be read on a locked device, and the next attempt starts from the beginning.
+        ScreenAwake.hold(.upload)
+        defer { ScreenAwake.release(.upload) }
         let (_, response) = try await session.upload(for: request, fromFile: fileURL)
         if let http = response as? HTTPURLResponse, http.statusCode >= 400 {
             throw URLError(.badServerResponse)

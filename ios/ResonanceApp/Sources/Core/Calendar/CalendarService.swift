@@ -15,10 +15,10 @@ enum CalendarError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: return "Invalid calendar URL scheme"
-        case .invalidResponse(let statusCode): return "Calendar server returned HTTP \(statusCode)"
-        case .invalidCalendarData: return "Calendar feed could not be parsed"
-        case .calendarDataTooLarge: return "Calendar feed is too large"
+        case .invalidURL: String(localized: "Enter a calendar link that starts with https:// or webcal://.")
+        case .invalidResponse(let statusCode): String(localized: "The calendar server answered with error \(statusCode).")
+        case .invalidCalendarData: String(localized: "The link does not lead to a calendar.")
+        case .calendarDataTooLarge: String(localized: "The calendar is too large to load.")
         }
     }
 }
@@ -66,8 +66,32 @@ final class CalendarService: ObservableObject {
         }
     }
 
+    /// The address of a pasted subscription link. Calendar systems often hand out `webcal://` for HTTPS.
+    nonisolated static func normalizedURL(from text: String) throws -> URL {
+        var address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        for scheme in ["webcal://", "webcals://"] where address.lowercased().hasPrefix(scheme) {
+            address = "https://" + address.dropFirst(scheme.count)
+            break
+        }
+        guard let url = URL(string: address), isAllowedCalendarURL(url) else {
+            throw CalendarError.invalidURL
+        }
+        return url
+    }
+
+    /// Forgets the link and the events that came from it.
+    func removeSubscription(modelContext: ModelContext) throws {
+        try CalendarSubscriptionStore.save("")
+        try modelContext.fetch(FetchDescriptor<CalendarEvent>()).forEach { modelContext.delete($0) }
+        try modelContext.save()
+    }
+
     /// Replaces derived calendar events only after the remote feed passes all size and format checks.
-    func refresh(from url: URL, modelContext: ModelContext) async throws {
+    /// Returns how many events of the feed could not be read. `isCurrent` is asked before anything is
+    /// stored: the link may have been changed or removed, or the local data deleted, while it loaded.
+    func refresh(
+        from url: URL, modelContext: ModelContext, isCurrent: () -> Bool = { true }
+    ) async throws -> Int {
         guard Self.isAllowedCalendarURL(url) else {
             throw CalendarError.invalidURL
         }
@@ -102,20 +126,29 @@ final class CalendarService: ObservableObject {
             throw CalendarError.invalidCalendarData
         }
 
-        let records = ICalParser.parse(raw).map {
-            CalendarEvent(
-                id: $0.id,
-                summary: $0.summary,
-                startDate: $0.startDate,
-                endDate: $0.endDate,
-                location: $0.location
-            )
-        }
+        let feed = await Task.detached(priority: .userInitiated) { ICalParser.parse(raw) }.value
+        guard isCurrent() else { throw CancellationError() }
+        try store(feed.events, in: modelContext)
+        return feed.omitted
+    }
 
-        let descriptor = FetchDescriptor<CalendarEvent>()
-        let existing = try modelContext.fetch(descriptor)
-        existing.forEach { modelContext.delete($0) }
-        records.forEach { modelContext.insert($0) }
+    /// Updates events in place: deleting and inserting the same unique ID in one save is unreliable.
+    private func store(_ events: [ICalEvent], in modelContext: ModelContext) throws {
+        let existing = try modelContext.fetch(FetchDescriptor<CalendarEvent>())
+        var stale = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for event in events {
+            if let stored = stale.removeValue(forKey: event.id) {
+                stored.summary = event.summary
+                stored.startDate = event.startDate
+                stored.endDate = event.endDate
+                stored.location = event.location
+            } else {
+                modelContext.insert(CalendarEvent(
+                    id: event.id, summary: event.summary, startDate: event.startDate,
+                    endDate: event.endDate, location: event.location))
+            }
+        }
+        stale.values.forEach { modelContext.delete($0) }
         try modelContext.save()
     }
 
@@ -125,7 +158,7 @@ final class CalendarService: ObservableObject {
             if line.count > maxCalendarLineLength {
                 return false
             }
-            if line == "BEGIN:VEVENT" {
+            if line.uppercased() == "BEGIN:VEVENT" {
                 eventCount += 1
                 if eventCount > maxCalendarEvents {
                     return false

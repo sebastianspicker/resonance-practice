@@ -6,6 +6,8 @@ final class LocalFeedback {
     @Attribute(.unique) var id: String
     var targetType: String; var targetId: String; var teacherName: String
     var statusRaw: String; var commentsText: String; var createdAt: Date
+    /// Set for feedback written here, because its recording may be withdrawn before it is sent.
+    var entryId: String?
     @Relationship var parentEntry: LocalPracticeEntry?
     @Relationship(deleteRule: .cascade, inverse: \LocalMarker.feedback) var markers: [LocalMarker]
     init(id: String, targetType: String, targetId: String, teacherName: String, status: FeedbackStatus, commentsText: String) {

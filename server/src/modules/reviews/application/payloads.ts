@@ -10,6 +10,13 @@ import {
   requireString,
 } from '../../../platform/http/input.js';
 
+/** The entry of the recording, in case the student withdraws the recording first. */
+export function parseFeedbackEntryId(payload: Record<string, unknown>): string | undefined {
+  return payload.entryId === undefined
+    ? undefined
+    : requireClientId(payload.entryId, 'payload.entryId');
+}
+
 export function parseFeedbackPayload(payload: Record<string, unknown>) {
   const rawMarkers = payload.markers === undefined ? [] : payload.markers;
   if (!Array.isArray(rawMarkers) || rawMarkers.length > limits.maxMarkers) {
@@ -25,6 +32,7 @@ export function parseFeedbackPayload(payload: Record<string, unknown>) {
       'artifact',
     ] as const),
     targetId: requireClientId(payload.targetId, 'payload.targetId'),
+    entryId: parseFeedbackEntryId(payload),
     status: requireEnum(payload.status, 'payload.status', [
       'ok',
       'needs_revision',

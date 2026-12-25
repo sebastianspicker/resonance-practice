@@ -85,6 +85,7 @@ enum PersistenceController {
         LocalFeedback.self,
         LocalMarker.self,
         LocalCaptureMarker.self,
+        LocalFeedbackDraft.self,
         SyncQueueItem.self,
         CalendarEvent.self
     ]

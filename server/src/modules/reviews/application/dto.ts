@@ -7,7 +7,7 @@ type FeedbackListItem = {
   createdAt: Date;
   status: string;
   commentsText: string;
-  markers: unknown;
+  markers: Array<{ id: string; timeSeconds: number; text: string }>;
   teacher: { displayName: string };
 };
 
@@ -20,6 +20,6 @@ export function serializeFeedback(feedback: FeedbackListItem[]) {
     createdAt: item.createdAt,
     status: item.status,
     commentsText: item.commentsText,
-    markers: item.markers,
+    markers: item.markers.map(({ id, timeSeconds, text }) => ({ id, timeSeconds, text })),
   }));
 }

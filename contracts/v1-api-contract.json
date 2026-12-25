@@ -24,7 +24,28 @@
     "maxPageSize": 200,
     "feedbackOrder": ["createdAt:asc", "id:asc"],
     "reviewQueueOmittedFields": ["captureMarkers"],
-    "reviewQueueStatuses": ["submitted", "reviewed"]
+    "reviewQueueStatuses": ["submitted", "reviewed"],
+    "captureMarkerFields": [
+      "id",
+      "entryId",
+      "artifactId",
+      "studentId",
+      "timeSeconds",
+      "kind",
+      "note",
+      "createdAt"
+    ],
+    "feedbackFields": [
+      "id",
+      "targetType",
+      "targetId",
+      "teacherName",
+      "createdAt",
+      "status",
+      "commentsText",
+      "markers"
+    ],
+    "feedbackMarkerFields": ["id", "timeSeconds", "text"]
   },
   "sync": {
     "commandPath": "/api/v1/sync/commands",
@@ -35,10 +56,18 @@
       "baseVersion",
       "payload"
     ],
+    "kindsWithoutBaseVersion": [
+      "createEntry",
+      "createFeedback",
+      "discardArtifact",
+      "withdrawVideo"
+    ],
     "commandKinds": [
       "createEntry",
       "updateEntry",
       "replaceCaptureMarkers",
+      "discardArtifact",
+      "withdrawVideo",
       "submitEntry",
       "deleteEntry",
       "createFeedback"
@@ -72,6 +101,7 @@
       "checksumSha256",
       "baseVersion"
     ],
+    "createRequestOptionalFields": ["consentConfirmedAt"],
     "checksumSha256": {
       "encoding": "padded-base64",
       "decodedByteLength": 32

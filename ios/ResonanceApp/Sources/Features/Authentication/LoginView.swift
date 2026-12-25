@@ -1,60 +1,35 @@
 import SwiftUI
 
 struct LoginView: View {
-    let universityName: String
+    /// False for an installed build that was made without a server address.
+    let isServerConfigured: Bool
     @EnvironmentObject private var authManager: AuthManager
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: AppTheme.Spacing.xLarge) {
-                    VStack(spacing: AppTheme.Spacing.standard) {
-                        ResonanceMark()
-                            .frame(width: 96, height: 64)
-                        VStack(spacing: AppTheme.Spacing.small) {
-                            Text("Resonance")
-                                .font(.largeTitle.weight(.bold))
-                            Text("Practice, reflect, respond.")
-                                .font(.title3)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    VStack(spacing: AppTheme.Spacing.standard) {
-                        Text("Keep practice evidence, teaching reflection, and feedback together, even when you are offline.")
-                            .multilineTextAlignment(.center)
-                        Text(universityName)
-                            .font(.headline)
-                        Button("Sign in with university account") {
-                            authManager.signIn()
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .disabled(authManager.isAuthenticating)
-                        .accessibilityHint(
-                            authManager.isAuthenticating
-                                ? "Sign-in is already in progress"
-                                : "Opens your university sign-in page"
-                        )
-
-                        Label("Private to you and your courses", systemImage: "lock")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-
-                        if let authError = authManager.authError {
-                            Label(authError, systemImage: "exclamationmark.circle")
-                                .font(.footnote)
-                                .foregroundStyle(.red)
-                                .multilineTextAlignment(.center)
-                                .accessibilityLabel("Sign-in error: \(authError)")
-                        }
-                    }
-                }
-                .padding(AppTheme.Spacing.xLarge)
-                .frame(maxWidth: 520, minHeight: proxy.size.height)
-                .frame(maxWidth: .infinity)
+        FlowPage {
+            ResonanceLockup().padding(.top, AppTheme.Spacing.xLarge)
+            Text("Record what you practise and get feedback at the exact place in the recording.")
+                .font(.title3)
+                .fixedSize(horizontal: false, vertical: true)
+            if !isServerConfigured {
+                Notice(
+                    .problem, title: String(localized: "No server address"),
+                    message: String(localized: "This version of the app was built without the address of your institution’s server. Ask whoever gave you the app.")
+                )
+            } else if let authError = authManager.authError {
+                Notice(.problem, title: authError).accessibilityIdentifier("login.error")
             }
+        } actions: {
+            Button(action: authManager.signIn) {
+                if authManager.isAuthenticating {
+                    ProgressView().tint(AppTheme.paper).accessibilityLabel("Signing in")
+                } else {
+                    Text("Sign in with your university account")
+                }
+            }
+            .buttonStyle(.primaryAction)
+            .disabled(authManager.isAuthenticating || !isServerConfigured)
+            FootNote("Only you see your entries until you submit them to a course.")
         }
-        .background(AppTheme.workspaceBackground)
     }
 }

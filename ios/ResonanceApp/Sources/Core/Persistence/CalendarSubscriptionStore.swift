@@ -58,6 +58,6 @@ enum CalendarSubscriptionStoreError: LocalizedError {
     case removalVerificationFailed
 
     var errorDescription: String? {
-        "The calendar subscription could not be removed."
+        String(localized: "The calendar link could not be removed. Try again.")
     }
 }

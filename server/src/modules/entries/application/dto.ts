@@ -7,7 +7,23 @@ type EntryWithMedia = PracticeEntry & {
 };
 
 export function toEntryResponseDto(entry: EntryWithMedia) {
-  return { ...toEntrySummaryDto(entry), captureMarkers: entry.captureMarkers };
+  return {
+    ...toEntrySummaryDto(entry),
+    captureMarkers: entry.captureMarkers.map(toCaptureMarkerDto),
+  };
+}
+
+function toCaptureMarkerDto(marker: CaptureMarker) {
+  return {
+    id: marker.id,
+    entryId: marker.entryId,
+    artifactId: marker.artifactId,
+    studentId: marker.studentId,
+    timeSeconds: marker.timeSeconds,
+    kind: marker.kind,
+    note: marker.note,
+    createdAt: marker.createdAt,
+  };
 }
 
 export function toEntrySummaryDto(entry: PracticeEntry & { artifacts: Artifact[] }) {
@@ -34,7 +50,14 @@ export function toEntrySummaryDto(entry: PracticeEntry & { artifacts: Artifact[]
 
 type ArtifactResponseDto = Pick<
   Artifact,
-  'id' | 'entryId' | 'type' | 'durationSeconds' | 'createdAt' | 'uploadState' | 'expectedSizeBytes'
+  | 'id'
+  | 'entryId'
+  | 'type'
+  | 'durationSeconds'
+  | 'createdAt'
+  | 'uploadState'
+  | 'expectedSizeBytes'
+  | 'consentConfirmedAt'
 >;
 
 /** The only public artifact projection; storage and cleanup metadata are never transport contracts. */
@@ -47,5 +70,6 @@ export function toArtifactResponseDto(artifact: Artifact): ArtifactResponseDto {
     createdAt: artifact.createdAt,
     uploadState: artifact.uploadState,
     expectedSizeBytes: artifact.expectedSizeBytes,
+    consentConfirmedAt: artifact.consentConfirmedAt,
   };
 }

@@ -12,10 +12,20 @@ const SYNC_COMMAND_KINDS = [
   'createEntry',
   'updateEntry',
   'replaceCaptureMarkers',
+  'discardArtifact',
+  'withdrawVideo',
   'submitEntry',
   'deleteEntry',
   'createFeedback',
 ] as const;
+
+/** These create something new or are idempotent by nature, so no earlier version can conflict. */
+const KINDS_WITHOUT_BASE_VERSION: readonly string[] = [
+  'createEntry',
+  'createFeedback',
+  'discardArtifact',
+  'withdrawVideo',
+];
 
 type SyncCommandKind = (typeof SYNC_COMMAND_KINDS)[number];
 export type SyncCommand = {
@@ -47,7 +57,7 @@ export function parseSyncCommand(value: unknown): SyncCommand {
     body.baseVersion === undefined
       ? undefined
       : requireNumber(body.baseVersion, 'baseVersion', { integer: true, min: 1 });
-  if (kind !== 'createEntry' && baseVersion === undefined) {
+  if (baseVersion === undefined && !KINDS_WITHOUT_BASE_VERSION.includes(kind)) {
     throw new ApiError(
       400,
       ErrorCodes.VALIDATION_ERROR,

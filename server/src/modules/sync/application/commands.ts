@@ -36,6 +36,7 @@ export async function executeSyncCommand(
           { err: error, operationId: command.operationId, kind: command.kind },
           'Sync command failed with a server error'
         );
+        return retryableResult(command, 'Unexpected error');
       }
       return apiErrorResult(command, error);
     }
@@ -57,7 +58,7 @@ async function executeSyncTransaction(
   const replay = await replaySyncReceipt(tx, userId, command, hash);
   if (replay) return replay;
 
-  const authorization = await commandReceiptScope(tx, command);
+  const authorization = await commandReceiptScope(tx, userId, command);
   const result = await applyOrRejectCommand(tx, userId, command);
   if (result.status === 'applied') {
     await persistSyncReceipt(tx, userId, command, hash, result, authorization);

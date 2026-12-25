@@ -86,27 +86,22 @@ private struct StorageUnavailableView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "externaldrive.badge.xmark")
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(.red)
-            Text("Storage Unavailable")
-                .font(.title2.weight(.semibold))
-            Text("Resonance cannot open its local database. Restart the app before creating or syncing entries.")
-                .font(.body)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-            Text(displayedError.localizedDescription)
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
+        FlowPage(showsActions: isLeftoverSignIn) {
+            Text("Your entries cannot be opened")
+                .font(.largeTitle.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
             if isLeftoverSignIn {
-                Text("A sign-in from an earlier installation was found, but no entries or recordings are stored on this device.")
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                Button("Clear old sign-in and continue") {
+                Text("There is a sign-in from an earlier installation, but no entries or recordings are stored on this device.")
+            } else {
+                Text("The database on this device could not be opened. Nothing has been deleted. Restart the device and open Resonance again.")
+            }
+            Text(verbatim: displayedError.localizedDescription)
+                .font(.footnote)
+                .foregroundStyle(AppTheme.soft)
+                .textSelection(.enabled)
+        } actions: {
+            if isLeftoverSignIn {
+                Button("Remove the old sign-in and continue") {
                     switch PersistenceController.createPersistentContainerClearingLeftoverSignIn() {
                     case .success(let container):
                         onRecovered(container)
@@ -114,10 +109,8 @@ private struct StorageUnavailableView: View {
                         recoveryError = failure
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.primaryAction)
             }
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

@@ -1,5 +1,5 @@
 /** Entry-owned steps of a transactional deletion; callers compose child cleanup between them. */
-import type { Prisma } from '@prisma/client';
+import type { PracticeEntry, Prisma } from '@prisma/client';
 import { lockEntry, lockEntryIdentity } from './locks.js';
 
 /**
@@ -10,9 +10,9 @@ import { lockEntry, lockEntryIdentity } from './locks.js';
 export async function lockEntryForDeletion(
   tx: Prisma.TransactionClient,
   entryId: string
-): Promise<void> {
+): Promise<PracticeEntry> {
   await lockEntryIdentity(tx, entryId);
-  await lockEntry(tx, entryId);
+  return lockEntry(tx, entryId);
 }
 
 /** Remove a locked entry and its artifact rows, leaving a tombstone for its ID. */

@@ -106,7 +106,10 @@ ensure_test_database() {
 
 if [[ "$WITH_DOCKER" -eq 1 ]]; then
 	echo "Starting PostgreSQL and S3 storage via Docker Compose..."
-	COMPOSE_STARTED=1
+	# Leave services alone that were already running before this script.
+	if [[ -z "$("${COMPOSE[@]}" ps --status running --services)" ]]; then
+		COMPOSE_STARTED=1
+	fi
 	"${COMPOSE[@]}" up -d --wait postgres s3
 	ensure_test_database
 fi
@@ -128,10 +131,10 @@ echo "Validating Docker Compose config..."
 "${COMPOSE[@]}" config -q
 
 echo "Shellchecking Bash scripts..."
-docker run --rm -v "$ROOT_DIR:/mnt" -w /mnt --entrypoint sh koalaman/shellcheck-alpine:stable -lc 'shellcheck -s bash scripts/*.sh scripts/demo/*.sh'
+docker run --rm --network none -v "$ROOT_DIR:/mnt:ro" -w /mnt --entrypoint sh koalaman/shellcheck-alpine:stable -lc 'shellcheck -s bash scripts/*.sh scripts/demo/*.sh'
 
 echo "Linting GitHub Actions workflows..."
-docker run --rm -v "$ROOT_DIR:/repo" -w /repo rhysd/actionlint:1.7.12
+docker run --rm --network none -v "$ROOT_DIR:/repo:ro" -w /repo rhysd/actionlint:1.7.12
 
 echo "Installing dependencies..."
 (cd server && npm ci)
@@ -163,11 +166,23 @@ echo "Typechecking sources, seeds, and benchmarks..."
 echo "Building..."
 (cd server && npm run build)
 
+if [[ -f server/tests/vitest.config.ts && -x server/tests/node_modules/.bin/vitest ]]; then
+	echo "Running the private server tests..."
+	(cd server && tests/node_modules/.bin/vitest run --config tests/vitest.config.ts)
+else
+	echo "SKIPPED: the private server tests are not present in this checkout."
+fi
+
 echo "Running server readiness probe..."
+if curl -s -o /dev/null "http://127.0.0.1:${PORT}/health"; then
+	echo "Port $PORT is already in use, so the probe would test the wrong server. Stop it or set PORT." >&2
+	exit 1
+fi
 (cd server && exec node dist/app/index.js) >"$LOG_DIR/resonance-server-local.log" 2>&1 &
 SERVER_PID=$!
 READY=0
 for _ in {1..30}; do
+	kill -0 "$SERVER_PID" >/dev/null 2>&1 || break
 	if curl -fsS "http://127.0.0.1:${PORT}/ready" >/dev/null 2>&1; then
 		READY=1
 		break
@@ -189,7 +204,7 @@ echo "Running iOS simulator verification..."
 echo "Analyzing compiled Swift..."
 ./scripts/lint-swift.sh analyze
 
-if xcrun --toolchain swift swift --version 2>/dev/null | grep -Fq "Swift version 6.3.3"; then
+if [[ "$(xcrun --toolchain swift swift --version 2>/dev/null || true)" == *"Swift version 6.3.3"* ]]; then
 	echo "Running exact Swift 6.3.3 simulator verification..."
 	IOS_TOOLCHAIN=swift IOS_EXPECTED_SWIFT_VERSION=6.3.3 ./scripts/verify-ios.sh
 else

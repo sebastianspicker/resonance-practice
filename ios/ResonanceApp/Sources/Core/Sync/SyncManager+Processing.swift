@@ -32,6 +32,8 @@ extension SyncManager {
         processingGeneration: Int
     ) async {
         for item in items {
+            // A recording can be removed while an earlier one is still uploading.
+            guard item.modelContext != nil else { continue }
             guard isProcessingCurrent(processingGeneration, ownerId: ownerId), item.ownerId == ownerId else {
                 return
             }
@@ -56,24 +58,23 @@ extension SyncManager {
             Self.logger.warning("Lost auth session mid-sync; aborting remaining items")
             return false
         }
+        guard item.modelContext != nil else { return true }
         do {
             item.status = SyncStatus.processing.rawValue
-            if let processItemOverride {
-                try await processItemOverride(item, accessToken)
-            } else {
-                try await taskExecutor.execute(
-                    item: item,
-                    accessToken: accessToken,
-                    freshAccessToken: { [weak self] in
-                        await self?.freshAccessToken(ownerId: ownerId)
-                    }
-                )
-            }
+            try await taskExecutor.execute(
+                item: item,
+                accessToken: accessToken,
+                freshAccessToken: { [weak self] in
+                    await self?.freshAccessToken(ownerId: ownerId)
+                }
+            )
             guard isProcessingCurrent(processingGeneration, ownerId: ownerId) else { return false }
+            guard item.modelContext != nil, !item.isDeleted else { return true }
             store.delete(item)
             return true
         } catch {
             guard isProcessingCurrent(processingGeneration, ownerId: ownerId) else { return false }
+            guard item.modelContext != nil, !item.isDeleted else { return true }
             if await deferForAccessTokenRejection(error, items: [item], rejectedToken: accessToken) {
                 return false
             }
@@ -82,10 +83,11 @@ extension SyncManager {
     }
 
     /// Refreshes if needed and returns the access token while this pass is still current.
-    private func passAccessToken(ownerId: String, processingGeneration: Int) async -> String? {
-        await authManager.refreshIfNeeded()
+    func passAccessToken(ownerId: String, processingGeneration: Int) async -> String? {
+        let isRenewed = await authManager.refreshIfNeeded()
         guard isProcessingCurrent(processingGeneration, ownerId: ownerId) else { return nil }
-        return authManager.session?.accessToken
+        pausedUntil = isRenewed ? nil : Date().addingTimeInterval(60)
+        return isRenewed ? authManager.session?.accessToken : nil
     }
 
     /// Refreshes if needed and returns the access token only while `ownerId` is still signed in.
@@ -112,7 +114,8 @@ extension SyncManager {
             store.resetArtifactStateForRetryIfNeeded(item: item)
         }
         let isStillCurrent = authManager.session?.accessToken == rejectedToken
-        await authManager.refreshIfNeeded(force: isStillCurrent)
+        let isRenewed = await authManager.refreshIfNeeded(force: isStillCurrent)
+        pausedUntil = Date().addingTimeInterval(isRenewed ? 5 : 60)
         return true
     }
 
@@ -121,7 +124,7 @@ extension SyncManager {
             item.status = SyncStatus.pending.rawValue
             item.lastError = apiError.error.code
             item.nextAttemptAt = nil
-            authManager.signOut()
+            authManager.signOut(revokingRemoteSession: false)
             return false
         }
         if Self.waitsForUnlock(error) {
@@ -129,7 +132,7 @@ extension SyncManager {
             return false
         }
         item.retryCount += 1
-        item.lastError = stableErrorDescription(error)
+        item.lastError = SyncErrorCode.code(for: error)
         if item.retryCount >= retryPolicy.maxAttempts || retryPolicy.isTerminal(error) {
             item.status = SyncStatus.failed.rawValue
             store.updateArtifactFailureIfNeeded(item: item)
@@ -148,7 +151,6 @@ extension SyncManager {
         ownerId: String,
         processingGeneration: Int
     ) async -> Set<String> {
-        guard processItemOverride == nil else { return [] }
         let collected = collectCommands(items, ownerId: ownerId, processingGeneration: processingGeneration)
         var handled = collected.handled
         if !collected.deferredItemIDs.isEmpty {
@@ -157,18 +159,22 @@ extension SyncManager {
         }
         for batch in collected.candidates.chunked(into: 25) {
             guard isProcessingCurrent(processingGeneration, ownerId: ownerId) else { return handled }
-            for pair in batch { pair.item.queueStatus = .processing }
             guard let batchHandled = await processCommandBatch(
                 batch,
                 ownerId: ownerId,
                 processingGeneration: processingGeneration
             ) else {
-                // Access token rejected: stop sending batches this pass (later batches were never
-                // marked processing), and keep every command item out of the non-command path.
+                // Another pass right away would ask with the same token and skip the pause.
+                needsAnotherQueuePass = false
+                // Access token rejected: stop sending batches this pass, and keep every command item
+                // out of the non-command path.
+                for pair in collected.candidates
+                where pair.item.modelContext != nil && pair.item.queueStatus == .processing {
+                    pair.item.queueStatus = .pending
+                }
                 return handled.union(collected.candidates.map(\.item.id))
             }
             handled.formUnion(batchHandled)
-            if batchHandled.count != batch.count { return handled }
         }
         return handled
     }
@@ -186,7 +192,9 @@ extension SyncManager {
             do {
                 if let entityID = try taskExecutor.commandEntityID(for: item), !entityIDsInWave.insert(entityID).inserted {
                     deferredItemIDs.insert(item.id)
-                } else if let command = try taskExecutor.command(for: item) {
+                } else if let command = try taskExecutor.durableCommand(for: item) {
+                    // From here on a new edit must not change this item any more.
+                    item.queueStatus = .processing
                     candidates.append((item, command))
                 }
             } catch {
@@ -194,6 +202,8 @@ extension SyncManager {
                 handled.insert(item.id)
             }
         }
+        // The commands must be on disk before the server can see them.
+        store.save()
         return CommandCollection(
             candidates: candidates,
             handled: handled,
@@ -201,7 +211,7 @@ extension SyncManager {
         )
     }
 
-    /// Returns the handled item IDs, or nil when the access token was rejected and the pass should stop.
+    /// Returns the handled item IDs, or nil when there is no usable access token and the pass should stop.
     private func processCommandBatch(
         _ batch: [(item: SyncQueueItem, command: SyncCommand)],
         ownerId: String,
@@ -209,16 +219,19 @@ extension SyncManager {
     ) async -> Set<String>? {
         guard let accessToken = await passAccessToken(
             ownerId: ownerId, processingGeneration: processingGeneration
-        ) else { return [] }
+        ) else { return nil }
         do {
             let response = try await apiClient.sendSyncCommands(
                 accessToken: accessToken,
                 commands: batch.map(\.command)
             )
             guard isProcessingCurrent(processingGeneration, ownerId: ownerId) else { return [] }
+            // Solving a conflict removes work that may just have been sent.
+            let batch = batch.filter { $0.item.modelContext != nil }
             return applyCommandResults(response, batch: batch, ownerId: ownerId, processingGeneration: processingGeneration)
         } catch {
             guard isProcessingCurrent(processingGeneration, ownerId: ownerId) else { return [] }
+            let batch = batch.filter { $0.item.modelContext != nil }
             if await deferForAccessTokenRejection(
                 error, items: batch.map(\.item), rejectedToken: accessToken
             ) {
@@ -247,8 +260,15 @@ extension SyncManager {
                 continue
             }
             do {
-                try taskExecutor.apply(result, for: pair.item)
-                store.delete(pair.item)
+                switch try taskExecutor.apply(result, for: pair.item) {
+                case .finished:
+                    store.delete(pair.item)
+                case let .sendAgain(payload):
+                    try store.replace(pair.item, with: payload)
+                    needsAnotherQueuePass = true
+                }
+                // One save, so the result and the removal of its item cannot be separated by a crash.
+                store.save()
             } catch {
                 handleFailure(error, for: pair.item)
             }
@@ -263,10 +283,7 @@ extension SyncManager {
             return
         }
         item.retryCount += 1
-        item.lastError = stableErrorDescription(error)
-        if case let SyncError.serverConflict(entityId, _) = error {
-            conflictedEntryIDs.insert(entityId)
-        }
+        item.lastError = SyncErrorCode.code(for: error)
         if item.retryCount >= retryPolicy.maxAttempts || retryPolicy.isTerminal(error) {
             item.queueStatus = .failed
             store.updateArtifactFailureIfNeeded(item: item)
@@ -285,19 +302,15 @@ extension SyncManager {
 
     /// Retries once a minute without using up the retry budget.
     private func deferUntilUnlock(_ item: SyncQueueItem, error: Error) {
-        item.lastError = stableErrorDescription(error)
+        item.lastError = SyncErrorCode.code(for: error)
         item.queueStatus = .pending
         item.nextAttemptAt = Date().addingTimeInterval(60)
         store.resetArtifactStateForRetryIfNeeded(item: item)
     }
 
-    private func stableErrorDescription(_ error: Error) -> String {
-        (error as? APIError)?.error.code ?? error.localizedDescription
-    }
-
     /// The access token was rejected; a refresh can recover the session.
     private func isAccessTokenRejection(_ error: APIError) -> Bool {
-        ["MISSING_AUTH", "INVALID_TOKEN"].contains(error.error.code)
+        AuthManager.accessTokenRejectionCodes.contains(error.error.code)
     }
 
     /// The refresh token or account is gone; the session cannot recover.
@@ -306,7 +319,7 @@ extension SyncManager {
     }
 
     func finishQueuePass(_ items: [SyncQueueItem]) {
-        if !items.isEmpty { lastSyncedAt = Date() }
+        if items.contains(where: { $0.isDeleted || $0.modelContext == nil }) { lastSyncedAt = Date() }
         store.save()
         updateQueueMetrics()
         // A capped ready window may leave FIFO work behind it. Continue inside
@@ -318,6 +331,7 @@ extension SyncManager {
         let (pending, failed) = store.counts(ownerId: authorizedOwner())
         pendingQueueCount = pending
         failedQueueCount = failed
+        conflictedEntryIDs = store.conflictedEntryIDs(ownerId: authorizedOwner())
     }
 
     func authorizedOwner() -> String? {

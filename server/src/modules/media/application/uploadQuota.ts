@@ -9,8 +9,10 @@ import { ApiError } from '../../../platform/http/errors.js';
 
 const MAX_ACTIVE_ARTIFACT_SESSIONS_PER_USER = 24;
 const MAX_ACTIVE_ARTIFACT_SESSIONS_PER_ENTRY = 8;
-const MAX_TOTAL_ARTIFACTS_PER_USER = 500;
-const MAX_TOTAL_ARTIFACT_BYTES_PER_USER = 10 * 1024 * 1024 * 1024;
+/** Submitted recordings are permanent, so the quota counts recent uploads instead of all of them. */
+const ARTIFACT_QUOTA_WINDOW_MS = 30 * 24 * 60 * 60_000;
+const MAX_ARTIFACTS_PER_WINDOW = 500;
+const MAX_ARTIFACT_BYTES_PER_WINDOW = 10 * 1024 * 1024 * 1024;
 
 /** Serialize durable artifact quota admission for one user. */
 export async function lockArtifactQuotaIdentity(
@@ -27,7 +29,7 @@ export async function assertArtifactSessionCapacity(
   sizeBytes: number,
   now: Date
 ) {
-  const [activeForUser, activeForEntry, durableUsage] = await Promise.all([
+  const [activeForUser, activeForEntry, recentUsage] = await Promise.all([
     tx.artifactUploadSession.count({
       where: { userId, completedAt: null, expiresAt: { gt: now } },
     }),
@@ -35,7 +37,10 @@ export async function assertArtifactSessionCapacity(
       where: { artifact: { entryId }, completedAt: null, expiresAt: { gt: now } },
     }),
     tx.artifact.aggregate({
-      where: { entry: { studentId: userId } },
+      where: {
+        entry: { studentId: userId },
+        createdAt: { gte: new Date(now.getTime() - ARTIFACT_QUOTA_WINDOW_MS) },
+      },
       _count: { _all: true },
       _sum: { expectedSizeBytes: true },
     }),
@@ -47,13 +52,13 @@ export async function assertArtifactSessionCapacity(
     throw new ApiError(429, ErrorCodes.RATE_LIMITED, 'Too many active artifact upload sessions');
   }
   if (
-    durableUsage._count._all >= MAX_TOTAL_ARTIFACTS_PER_USER ||
-    (durableUsage._sum.expectedSizeBytes ?? 0) + sizeBytes > MAX_TOTAL_ARTIFACT_BYTES_PER_USER
+    recentUsage._count._all >= MAX_ARTIFACTS_PER_WINDOW ||
+    (recentUsage._sum.expectedSizeBytes ?? 0) + sizeBytes > MAX_ARTIFACT_BYTES_PER_WINDOW
   ) {
     throw new ApiError(
       429,
       ErrorCodes.RATE_LIMITED,
-      'Artifact storage quota reached; remove old artifacts before uploading more'
+      'Upload limit for the last 30 days reached; try again later'
     );
   }
 }

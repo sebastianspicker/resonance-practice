@@ -117,10 +117,10 @@ jobs:
         run: npm run format:check
 
       - name: Shellcheck scripts
-        run: docker run --rm -v "$PWD:/mnt" -w /mnt --entrypoint sh koalaman/shellcheck-alpine:stable -lc 'shellcheck -s bash scripts/*.sh scripts/demo/*.sh'
+        run: docker run --rm --network none -v "$PWD:/mnt:ro" -w /mnt --entrypoint sh koalaman/shellcheck-alpine:stable -lc 'shellcheck -s bash scripts/*.sh scripts/demo/*.sh'
 
       - name: Lint GitHub Actions workflows
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12
+        run: docker run --rm --network none -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12
 
       - name: Generate Prisma client
         working-directory: server
@@ -193,6 +193,8 @@ jobs:
         run: |
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/SwiftLint.pkg" \
             "https://github.com/realm/SwiftLint/releases/download/0.63.2/SwiftLint.pkg"
+          echo "738172c1ab536dce262edb4d838f6502cc2345e6cc4cbc7405a288ecef33354a  $RUNNER_TEMP/SwiftLint.pkg" |
+            shasum -a 256 --check
           sudo installer -pkg "$RUNNER_TEMP/SwiftLint.pkg" -target /
           test "$(swiftlint version)" = "0.63.2"
 

@@ -49,6 +49,7 @@ enum OutboxPayload: Codable, Equatable {
     case deletion(DeleteEntryPayload)
     case artifact(ArtifactPayload)
     case feedback(FeedbackPayload)
+    case discard(DiscardArtifactPayload)
 
     struct EntryPayload: Codable, Equatable {
         let entryId: String
@@ -70,18 +71,26 @@ enum OutboxPayload: Codable, Equatable {
         let targetId: String
     }
 
+    /// Names the entry as well, because the local recording is already gone when this is sent.
+    struct DiscardArtifactPayload: Codable, Equatable {
+        let entryId: String
+        let artifactId: String
+    }
+
     var entryID: String? {
         switch self {
         case let .entry(payload): payload.entryId
         case let .deletion(payload): payload.entryId
         case .artifact: nil
         case let .feedback(payload): payload.targetType == "entry" ? payload.targetId : nil
+        case let .discard(payload): payload.entryId
         }
     }
 
     var artifactID: String? {
         switch self {
         case let .artifact(payload): payload.artifactId
+        case let .discard(payload): payload.artifactId
         case .entry, .deletion, .feedback: nil
         }
     }
@@ -89,14 +98,14 @@ enum OutboxPayload: Codable, Equatable {
     var feedbackID: String? {
         switch self {
         case let .feedback(payload): payload.feedbackId
-        case .entry, .deletion, .artifact: nil
+        case .entry, .deletion, .artifact, .discard: nil
         }
     }
 
     var targetID: String? {
         switch self {
         case let .feedback(payload): payload.targetId
-        case .entry, .deletion, .artifact: nil
+        case .entry, .deletion, .artifact, .discard: nil
         }
     }
 
@@ -104,7 +113,8 @@ enum OutboxPayload: Codable, Equatable {
         switch (taskType, self) {
         case (.createEntry, .entry), (.updateEntry, .entry), (.submitEntry, .entry),
              (.syncCaptureProfile, .entry), (.syncCaptureMarkers, .entry),
-             (.deleteEntry, .deletion), (.syncArtifact, .artifact), (.postFeedback, .feedback):
+             (.deleteEntry, .deletion), (.syncArtifact, .artifact), (.postFeedback, .feedback),
+             (.discardArtifact, .discard), (.withdrawVideo, .discard):
             true
         default:
             false
@@ -122,6 +132,31 @@ enum OutboxPayload: Codable, Equatable {
             return .artifact(try decoder.decode(ArtifactPayload.self, from: data))
         case .postFeedback:
             return .feedback(try decoder.decode(FeedbackPayload.self, from: data))
+        case .discardArtifact, .withdrawVideo:
+            return .discard(try decoder.decode(DiscardArtifactPayload.self, from: data))
+        }
+    }
+}
+
+extension SyncQueueItem {
+    /// The work this item stands for. A payload in an older format is rewritten; the caller saves then.
+    func decodedWork() throws -> (type: SyncTaskType, payload: OutboxPayload, wasMigrated: Bool) {
+        guard let taskType else {
+            throw SyncError.unknownTaskType("Unknown sync task type: \(type)")
+        }
+        let decoded = try OutboxEnvelope.decode(payloadJSON: payloadJSON, taskType: taskType)
+        if decoded.migrated { payloadJSON = try decoded.envelope.encodedJSON() }
+        return (taskType, decoded.envelope.payload, decoded.migrated)
+    }
+
+    /// Whether this change can be given up without leaving something behind that nobody can solve. A new
+    /// entry or a recording is removed in the entry, and a conflict is solved there.
+    var canBeDiscarded: Bool {
+        guard queueStatus == .failed else { return false }
+        return switch taskType {
+        case .createEntry, .syncArtifact, .syncCaptureMarkers: false
+        case .updateEntry: lastError != SyncErrorCode.versionConflict
+        default: true
         }
     }
 }

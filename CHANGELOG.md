@@ -9,7 +9,55 @@ lightweight version of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- German and English interface.
+- App icon, launch screen, and privacy manifest.
+- Teachers can delete a submitted or reviewed entry of their course, after a
+  confirmation that names what is lost. Students can still delete only drafts.
+- Course enrolment from a CSV file with `npm run enrol`.
+- Students can take back a submission that has not been sent, remove or replace a
+  single recording, edit the details of a draft, watch their lesson videos, and
+  import videos from Photos.
+- The command `discardArtifact` removes a recording from a draft.
+- `scripts/demo/capture-screenshots.sh` captures the published screenshots again.
+
+### Changed
+
+- New design in black and white. Feedback is attached to lettered marks on a time
+  axis, and selecting a mark plays from there. The invented waveform is gone. See
+  DESIGN.md.
+- Signing out keeps entries on the device. Deleting them is a separate choice.
+- Installed builds need an `https` server address in the build setting
+  `RESONANCE_API_BASE_URL`.
+- One lesson video can be about 45 minutes long (300 MiB); the remaining time is shown.
+- Consent is asked for and stored with each lesson video. Students can withdraw a
+  submitted video; feedback on it stays.
+- `npm run erase` deletes a person or course with all recordings, after confirmation.
+- A lost answer while a session is renewed no longer signs the device out.
+- Default request limits per address: 1,000 requests and 60 sign-ins per minute.
+- `createEntry`, `createFeedback`, and `discardArtifact` need no `baseVersion`.
+- A failed browser sign-in always returns to the app, also when the request limit
+  is reached (`?error=rate_limited`).
+- Every server answer is sent with `Cache-Control: no-store`.
+- Exported reports contain entries, reflections, marks, and feedback.
+
 ### Fixed
+
+- Feedback of teachers could not be sent, because the app looked for a local copy
+  of the student's entry.
+- An edit made after a lost answer could be dropped or overwrite another device.
+- Waiting work was not sent when the connection returned.
+- Recordings ended when the screen locked itself, and a recording that the system
+  stopped was deleted.
+- Lesson videos filmed in landscape were saved sideways, and closing the camera
+  deleted them without asking.
+- Review screens stopped working when the access token expired after 15 minutes.
+- Unsent feedback was lost when an iPad was rotated or its window resized.
+- Signing out on the screen for another account's data deleted that data.
+- Recording again deleted the earlier take even if the new one was cut short.
+- Calendars with repeating events, time zones, or `webcal` links were read wrongly.
+- Failed sign-ins were always reported as a problem with stored credentials.
 
 - Artifact uploads now sign the `x-amz-checksum-sha256` header that clients are
   told to send. Strict S3 implementations previously rejected uploads that

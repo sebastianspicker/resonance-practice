@@ -9,7 +9,7 @@ final class ErrorReporter: ObservableObject {
     @Published var showErrorAlert: Bool = false
 
     func report(_ error: Error) {
-        lastErrorMessage = error.localizedDescription
+        lastErrorMessage = ErrorText.message(for: error)
         showErrorAlert = true
     }
 
@@ -24,6 +24,10 @@ private enum APIClientKey: EnvironmentKey {
     static var defaultValue: APIClient { MainActor.assumeIsolated { APIClient() } }
 }
 
+private enum RefreshCoursesKey: EnvironmentKey {
+    static let defaultValue: @MainActor @Sendable () async -> Void = {}
+}
+
 private enum CapturePresentationKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -32,6 +36,12 @@ extension EnvironmentValues {
     var apiClient: APIClient {
         get { self[APIClientKey.self] }
         set { self[APIClientKey.self] = newValue }
+    }
+
+    /// Loads courses, entries and feedback again. Lists offer it as pull to refresh.
+    var refreshCourses: @MainActor @Sendable () async -> Void {
+        get { self[RefreshCoursesKey.self] }
+        set { self[RefreshCoursesKey.self] = newValue }
     }
 
     /// True only while App renders a deterministic capture scenario with fixed local content.

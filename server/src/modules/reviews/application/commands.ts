@@ -10,7 +10,7 @@ import {
 } from '../../entries/application/commands.js';
 import { lockEntry } from '../../entries/application/locks.js';
 import { bumpEntryVersion } from '../../entries/application/versionConflict.js';
-import { parseFeedbackPayload } from './payloads.js';
+import { parseFeedbackEntryId, parseFeedbackPayload } from './payloads.js';
 
 /** Receipt scope for createFeedback, taken from the unparsed payload before the handler runs. */
 export async function feedbackReceiptScope(
@@ -19,7 +19,12 @@ export async function feedbackReceiptScope(
 ): Promise<CommandReceiptScope> {
   const targetId = typeof payload.targetId === 'string' ? payload.targetId : undefined;
   if ((payload.targetType === 'entry' || payload.targetType === 'artifact') && targetId) {
-    const entryId = await resolveFeedbackEntryId(tx, payload.targetType, targetId);
+    const entryId = await resolveFeedbackEntryId(
+      tx,
+      payload.targetType,
+      targetId,
+      parseFeedbackEntryId(payload)
+    );
     return entryReceiptScope(tx, entryId, 'teacher');
   }
   throw new ApiError(400, ErrorCodes.VALIDATION_ERROR, 'Invalid feedback receipt');
@@ -35,9 +40,9 @@ export async function createFeedback(
   { entityId, payload }: EntryCommandInput
 ): Promise<PracticeEntry> {
   const input = parseFeedbackPayload(payload);
-  const entryId = await resolveFeedbackEntryId(tx, input.targetType, input.targetId);
+  const entryId = await resolveFeedbackEntryId(tx, input.targetType, input.targetId, input.entryId);
   const entry = await lockEntry(tx, entryId);
-  await requireFeedbackTarget(tx, entry, input.targetType, input.targetId);
+  await requireFeedbackTarget(tx, entry, input);
   await requireCourseMembership(
     tx,
     userId,
@@ -56,6 +61,12 @@ export async function createFeedback(
       throw new ApiError(409, ErrorCodes.ID_CONFLICT, 'Feedback ID already exists');
     }
     return entry;
+  }
+  const usedMarkers = await tx.marker.count({
+    where: { id: { in: input.markers.map((marker) => marker.id) } },
+  });
+  if (usedMarkers > 0) {
+    throw new ApiError(409, ErrorCodes.ID_CONFLICT, 'A marker ID is already in use');
   }
   await tx.feedback.create({
     data: {
@@ -85,22 +96,23 @@ function requireSubmittedEntry(entry: PracticeEntry): void {
 async function resolveFeedbackEntryId(
   tx: Prisma.TransactionClient,
   targetType: FeedbackTargetType,
-  targetId: string
+  targetId: string,
+  namedEntryId: string | undefined
 ): Promise<string> {
   if (targetType === 'entry') return targetId;
   const artifact = await tx.artifact.findUnique({
     where: { id: targetId },
     select: { entryId: true },
   });
-  if (!artifact) throw new ApiError(404, ErrorCodes.ARTIFACT_NOT_FOUND, 'Artifact not found');
-  return artifact.entryId;
+  const entryId = artifact?.entryId ?? namedEntryId;
+  if (!entryId) throw new ApiError(404, ErrorCodes.ARTIFACT_NOT_FOUND, 'Artifact not found');
+  return entryId;
 }
 
 async function requireFeedbackTarget(
   tx: Prisma.TransactionClient,
   entry: PracticeEntry,
-  targetType: FeedbackTargetType,
-  targetId: string
+  { targetType, targetId, entryId }: ReturnType<typeof parseFeedbackPayload>
 ): Promise<void> {
   if (targetType === 'entry') {
     if (targetId !== entry.id) {
@@ -109,7 +121,8 @@ async function requireFeedbackTarget(
     return;
   }
   const artifact = await tx.artifact.findUnique({ where: { id: targetId } });
-  if (!artifact || artifact.entryId !== entry.id) {
+  // Without a row the student has withdrawn it. What the teacher wrote is still worth keeping.
+  if (artifact ? artifact.entryId !== entry.id : entryId !== entry.id) {
     throw new ApiError(404, ErrorCodes.ARTIFACT_NOT_FOUND, 'Artifact not found');
   }
 }

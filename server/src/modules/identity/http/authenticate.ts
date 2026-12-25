@@ -2,6 +2,7 @@
 import type { FastifyRequest } from 'fastify';
 import { ErrorCodes } from '../../../platform/http/errorCodes.js';
 import { ApiError } from '../../../platform/http/errors.js';
+import { rejectRateLimited, requestCost, userLimiter } from '../../../platform/http/rateLimit.js';
 import { verifyAccessToken } from '../application/auth.js';
 
 export async function requireAuth(request: FastifyRequest): Promise<void> {
@@ -15,5 +16,6 @@ export async function requireAuth(request: FastifyRequest): Promise<void> {
   if (!userId || !role) {
     throw new ApiError(401, ErrorCodes.INVALID_TOKEN, 'Invalid token payload');
   }
+  await userLimiter.consume(userId, requestCost(request)).catch(rejectRateLimited);
   request.user = { id: userId, role };
 }

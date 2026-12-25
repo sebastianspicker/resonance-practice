@@ -55,6 +55,7 @@ else
 	TEMP_PATHS+=("$DERIVED_DATA_PATH")
 fi
 
+# macOS ships bash 3.2, where expanding an empty array is an error under `set -u`.
 TOOLCHAIN_ARGS=()
 SWIFT_VERSION_COMMAND=(xcrun swift --version)
 if [[ -n "${IOS_TOOLCHAIN:-}" ]]; then
@@ -84,7 +85,7 @@ XCODEBUILD_ARGS=(
 	build
 )
 
-xcodebuild "${TOOLCHAIN_ARGS[@]}" "${XCODEBUILD_ARGS[@]}" -quiet
+xcodebuild ${TOOLCHAIN_ARGS[@]+"${TOOLCHAIN_ARGS[@]}"} "${XCODEBUILD_ARGS[@]}" -quiet
 
 echo "iOS build passed for $DESTINATION."
 
@@ -97,7 +98,7 @@ build_variant() {
 	variant_derived_data="$(mktemp -d "${TMPDIR:-/tmp}/resonance-ios-build.XXXXXX")"
 	TEMP_PATHS+=("$variant_derived_data")
 	echo "Building $label for generic/platform=iOS Simulator..."
-	xcodebuild "${TOOLCHAIN_ARGS[@]}" \
+	xcodebuild ${TOOLCHAIN_ARGS[@]+"${TOOLCHAIN_ARGS[@]}"} \
 		-project "$PROJECT" \
 		-scheme "$SCHEME" \
 		-destination "generic/platform=iOS Simulator" \

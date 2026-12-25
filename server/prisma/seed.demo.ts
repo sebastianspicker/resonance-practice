@@ -1,5 +1,6 @@
 /** CLI seed for deterministic local demo data, guarded by its caller. */
 import { PrismaClient } from '@prisma/client';
+import { upsertDevUser } from '../src/modules/identity/application/devUser.js';
 import type { DemoFixture } from './demoFixture.js';
 import {
   assertDemoDatabaseUrl,
@@ -39,6 +40,20 @@ async function seedCourses(fixture: DemoFixture) {
         title: course.title,
       },
     });
+  }
+}
+
+/** The two local sign-in personas join the demo courses, so the seeded work is visible to them. */
+async function enrolSignInPersonas(fixture: DemoFixture) {
+  for (const role of ['student', 'teacher'] as const) {
+    const user = await upsertDevUser(prisma, role);
+    for (const course of fixture.courses) {
+      await prisma.membership.upsert({
+        where: { userId_courseId: { userId: user.id, courseId: course.id } },
+        update: { roleInCourse: role },
+        create: { userId: user.id, courseId: course.id, roleInCourse: role },
+      });
+    }
   }
 }
 
@@ -185,6 +200,7 @@ async function main() {
   await seedUsers(fixture);
   await seedCourses(fixture);
   await seedMemberships(fixture);
+  await enrolSignInPersonas(fixture);
   await seedEntries(fixture);
   await seedArtifacts(fixture);
   await seedFeedback(fixture);

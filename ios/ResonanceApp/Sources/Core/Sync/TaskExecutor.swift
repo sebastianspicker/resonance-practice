@@ -1,5 +1,12 @@
 import Foundation
 
+/// What happens to a queue item after the server answered its command.
+enum CommandOutcome {
+    case finished
+    /// The intent still stands, but it needs a new command.
+    case sendAgain(OutboxPayload)
+}
+
 @MainActor
 final class TaskExecutor {
     let apiClient: APIClient

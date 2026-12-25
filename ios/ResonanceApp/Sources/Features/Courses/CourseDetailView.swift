@@ -1,41 +1,19 @@
 import SwiftUI
 
-// Displays the selected course and switches between its student and teacher workflows.
+// Displays the selected course in its student or teacher workflow.
 
 struct CourseDetailView: View {
     let course: LocalCourse
-    @State private var selectedTab: Int
-
-    init(course: LocalCourse, initialTab: Int = 0) {
-        self.course = course
-        // Initialize @State directly so the initial tab is set once at view
-        // creation. Using onAppear to set it would reset the user's tab
-        // selection every time the view re-appears (e.g., navigating back).
-        _selectedTab = State(initialValue: initialTab)
-    }
 
     var body: some View {
-        VStack {
+        Group {
             if course.roleInCourse == "teacher" {
-                Picker("View", selection: $selectedTab) {
-                    Text("To review").tag(0)
-                    Text("Reviewed").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .accessibilityLabel("Course view")
-                .accessibilityHint("Switch between the review queue and reviewed submissions")
-
-                if selectedTab == 0 {
-                    TeacherQueueView(courseId: course.id)
-                } else {
-                    TeacherQueueView(courseId: course.id, reviewStatus: .reviewed)
-                }
+                TeacherQueueView(courseId: course.id)
             } else {
                 EntryListView(courseId: course.id)
             }
         }
-        .background(AppTheme.workspaceBackground)
+        .background(AppTheme.paper)
         .navigationTitle(course.title)
     }
 }

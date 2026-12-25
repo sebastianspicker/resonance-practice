@@ -151,7 +151,8 @@ authorization, and transactions. Commands throw `ApiError`s; a stale
 
 Sync dispatches each command to its owning module and composes the one use case
 that spans modules. Deleting an entry runs, in one transaction: lock and
-authorize the entry (only drafts can be deleted), queue its media for storage
+authorize the entry (students delete drafts, course teachers submitted and
+reviewed entries), queue its media for storage
 deletion (media), delete feedback targeting it (reviews), then delete the entry
 and keep a tombstone (entries). The rules govern imports; artifact, feedback,
 and marker rows are children of the entry in the database, so entry and review
@@ -184,8 +185,8 @@ flowchart LR
 [`sync/http/routes.ts`](../server/src/modules/sync/http/routes.ts) runs the
 commands of one request in order, each in its own transaction
 ([`executeSyncCommand`](../server/src/modules/sync/application/commands.ts)).
-A retried command with the same operation ID and payload hash returns its stored
-receipt; the same ID with a different payload is rejected. Only `applied`
+A retried command with the same operation ID and content returns its stored
+receipt without the entry, even if it now names a newer `baseVersion`; the same ID with a different payload is rejected. Only `applied`
 outcomes write a receipt. Domain failures become `conflict` or `rejected`
 results; unexpected and contention errors become `retryable`, so the client
 keeps the item queued. A rate-limit error (429) fails the whole request.
@@ -237,9 +238,11 @@ flowchart LR
 Features save the entity first, then call `SyncManager.enqueue`, which stores a
 `SyncQueueItem` bound to the signed-in owner
 ([`QueueStore`](../ios/ResonanceApp/Sources/Core/Sync/QueueStore.swift)).
-`processQueue()` runs when the app launches or returns to the foreground, from
-the sidebar's Sync button, and from the sync-queue and settings screens. Each pass reads ready items oldest first, turns every
-non-media item into a `SyncCommand`
+`processQueue()` runs shortly after something is queued, when the connection
+returns, when a postponed item is due, when the app launches or returns to the
+foreground, and from **Send now** in the transfer status and in the settings.
+Each pass reads ready items oldest first, turns every non-media item into a
+`SyncCommand`
 ([`TaskExecutor+Commands.swift`](../ios/ResonanceApp/Sources/Core/Sync/TaskExecutor+Commands.swift)),
 and sends them in batches of 25. At most one command per entity goes into a
 pass; later ones wait for the next pass. Items whose result is applied or
@@ -324,7 +327,7 @@ sequenceDiagram
 The student sees the queued state at step 4 whether or not the device is
 online. In step 8 the entries module refuses the submission unless the entry is
 a draft owned by the caller, its `baseVersion` is current, and every artifact is
-uploaded (a teaching lesson also needs an uploaded video and recorded consent).
+uploaded (a teaching lesson also needs an uploaded video and recorded consent for every video).
 A stale version comes back as a `conflict` result with the server's copy, which
 the client offers to reload or duplicate
 ([`SyncManager+ConflictRecovery.swift`](../ios/ResonanceApp/Sources/Core/Sync/SyncManager+ConflictRecovery.swift)).
@@ -371,7 +374,7 @@ reviews module and moves the entry to `reviewed`.
 
 Where in the code:
 [TeacherQueueView.swift](../ios/ResonanceApp/Sources/Features/Review/TeacherQueueView.swift),
-[SubmissionDetailView.swift](../ios/ResonanceApp/Sources/Features/Review/SubmissionDetailView.swift),
+[ReviewDetailView.swift](../ios/ResonanceApp/Sources/Features/Review/ReviewDetailView.swift),
 [FeedbackEditorView.swift](../ios/ResonanceApp/Sources/Features/Feedback/FeedbackEditorView.swift),
 [FeedbackDraftQueueOperation.swift](../ios/ResonanceApp/Sources/Core/Sync/FeedbackDraftQueueOperation.swift),
 [reviews/http/routes.ts](../server/src/modules/reviews/http/routes.ts),
@@ -437,10 +440,13 @@ stateDiagram-v2
     draft --> submitted: submitEntry (artifacts uploaded)
     submitted --> reviewed: createFeedback
     reviewed --> reviewed: createFeedback
-    draft --> [*]: deleteEntry (tombstone kept)
+    draft --> [*]: deleteEntry by the student (tombstone kept)
+    submitted --> [*]: deleteEntry by a course teacher
+    reviewed --> [*]: deleteEntry by a course teacher
 ```
 
-Only drafts can be edited, submitted or deleted. Every transition bumps the
+Only drafts can be edited, submitted or deleted by their student. Lesson marks
+can still be replaced until the entry is reviewed. Every transition bumps the
 entry `version`, which clients send back as `baseVersion`.
 
 ### What is stored
@@ -507,8 +513,9 @@ Prisma owns PostgreSQL access. `ExternalIdentity` maps an `(issuer, subject)`
 pair to a stable internal user, so an OIDC subject is never assumed globally
 unique. OIDC and internal app codes are short-lived and single-use, and the
 server stores hashes of bearer values. Media storage is reached through the
-platform S3 adapter; application modules enforce ownership, course membership,
-and consent before issuing capabilities or returning protected media.
+platform S3 adapter; application modules enforce ownership and course membership
+before issuing capabilities or returning protected media. A teaching lesson can
+only be submitted with recorded consent; the upload to a draft does not check it.
 
 For an installed alpha, local persisted data is destructively reset only from
 the known predecessor generation. Unknown or incomplete state fails closed and
@@ -521,7 +528,7 @@ What runs on a pull request, and what gets published?
 
 ```mermaid
 flowchart LR
-    pr[Pull request]
+    pr[Dependabot pull request<br/>or manual dispatch]
     infra[Infra Validate<br/>compose config]
     server["Server Tests job<br/>verify, lint, build,<br/>migrate, /ready probe"]
     ios["iOS toolchains<br/>SwiftLint + 2 Swift builds"]
@@ -535,8 +542,8 @@ flowchart LR
     manual -.-> pages
 ```
 
-[`ci.yml`](../.github/workflows/ci.yml) runs on pull requests and manual
-dispatch. The server job runs `verify-repository.sh`, a production dependency
+[`ci.yml`](../.github/workflows/ci.yml) runs on Dependabot pull requests and
+manual dispatch. The server job runs `verify-repository.sh`, a production dependency
 audit, lint, dead-code and duplication checks, formatting, ShellCheck,
 actionlint, Prisma generate and migrate against a disposable PostgreSQL
 service, typecheck, build, and finally starts `dist/app/index.js` and waits for
@@ -552,8 +559,8 @@ dispatched manually. `codeql.yml` and `security-audit.yml` also run weekly.
   iOS build definition. Its folder-synchronized groups include every file under
   `Sources/`.
 - `contracts/v1-api-contract.json` is the hand-maintained cross-component
-  contract. A generated region in the Swift networking contract test projects
-  its route and payload vocabulary.
+  contract. `scripts/validate-v1-contract.mjs` compares it with the routes the
+  server registers and with the fields and command kinds of the iOS client.
 - `infra/docker-compose.yml` supplies disposable loopback development
   dependencies: PostgreSQL and SeaweedFS as the S3-compatible store. The
   repository has no production server image, infrastructure provisioning,
@@ -591,8 +598,8 @@ Ordered as a newcomer would read it.
 
 ## Where new code belongs
 
-- Add an endpoint in the owning module's `http/` directory and add it to the
-  route-ownership list in `module-dependency-rules.test.ts`.
+- Add an endpoint in the owning module's `http/` directory and to the
+  [contract](../contracts/v1-api-contract.json).
 - Put business rules, DTOs, authorization, and transactions in the owning
   module's `application/` directory. A new resource mutation is a new sync
   command kind whose handler lives in the owning module; sync only dispatches

@@ -4,9 +4,9 @@ import { config, limits } from '../config.js';
 import { ErrorCodes } from './errorCodes.js';
 import { ApiError } from './errors.js';
 
-/** Default per-route request budget, matching the global rate-limit plugin defaults. */
+/** Per-address request budget, used by the global rate-limit plugin and by each route. */
 export const apiRateLimit = {
-  max: 100,
+  max: config.rateLimits.apiPerAddress,
   timeWindow: '1 minute',
 };
 
@@ -15,7 +15,12 @@ export const apiRateLimit = {
  * `limiter.consume(...)`, so every handler is visibly rate-limited.
  */
 export const apiLimiter = new RateLimiterMemory({ points: apiRateLimit.max, duration: 60 });
-export const authLimiter = new RateLimiterMemory({ points: limits.authRateLimitMax, duration: 60 });
+export const authLimiter = new RateLimiterMemory({
+  points: config.rateLimits.authPerAddress,
+  duration: 60,
+});
+/** One signed-in person cannot use up an address budget that was raised for a whole campus. */
+export const userLimiter = new RateLimiterMemory({ points: limits.userRateLimitMax, duration: 60 });
 
 export function isLoopback(ip: string | undefined) {
   return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';

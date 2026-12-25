@@ -21,6 +21,7 @@ From the repository root:
 
 ```bash
 cp server/.env.example server/.env
+printf '\nJWT_REFRESH_SECRET=%s\n' "$(openssl rand -base64 32)" >> server/.env
 docker compose -f infra/docker-compose.yml up -d
 
 cd server
@@ -55,14 +56,14 @@ overwriting variables already set in `process.env`. Start from
 | Sessions | `JWT_SECRET`, `JWT_REFRESH_SECRET`, `ACCESS_TOKEN_TTL_MINUTES`, `REFRESH_TOKEN_TTL_DAYS` |
 | Native callback | `APP_AUTH_REDIRECT_URI` |
 | Development login | `DEV_UNIVERSITY_NAME`, `DEV_LOGIN_CALLBACK_URL` |
-| Browser access | `CORS_ORIGINS` |
+| Browser access | `CORS_ORIGINS` (empty: no other origin may call the API) |
+| Request limits | `API_RATE_LIMIT_PER_ADDRESS`, `AUTH_RATE_LIMIT_PER_ADDRESS` |
 | Reverse proxy | `TRUST_PROXY` |
 | Object storage | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE`, `S3_PRESIGN_TTL_SECONDS` |
 | Production OIDC | `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI`, `OIDC_ROLE_CLAIM`, `OIDC_TEACHER_VALUE` |
 
 Development mode defaults to `127.0.0.1` and rejects a non-loopback listener.
-Production requires an explicit host, a non-empty CORS allowlist, complete OIDC
-settings, and HTTPS for non-loopback OIDC and S3 endpoints. Production access
+Production requires an explicit host, complete OIDC settings, and HTTPS for non-loopback OIDC and S3 endpoints. Production access
 and refresh signing secrets must be distinct, non-placeholder base64 or
 base64url values that each decode to at least 32 bytes.
 
@@ -103,10 +104,9 @@ claim fields and supporting maintenance indexes; apply it before starting the
 updated server. During rollout, stop older workers before starting leased
 workers, because the older code does not respect claims.
 
-Active-entry pagination uses two partial indexes maintained in SQL migrations
-because Prisma 5 does not express partial indexes. Preserve them when changing
-the schema; their owning predicates and sort order live in the entries
-application queries.
+Entry lists are read with two indexes, one for students and one for teachers. Both
+are declared in the Prisma schema; keep them in step with the filters and the sort
+order of the entries application queries.
 
 Production TLS, secret management, backups, restore testing, retention,
 monitoring, alerting, database and storage lifecycle, and identity-provider
@@ -142,6 +142,8 @@ Run these from `server/`:
 | Check formatting | `npm run format:check` |
 | Generate Prisma client | `npm run prisma:generate` |
 | Apply committed migrations | `npm run prisma:migrate` |
+| Check a roster of people and courses; `--apply` writes it | `npm run enrol -- roster.csv [--apply]` |
+| Show what erasing a person or course deletes; `--confirm <id>` does it | `npm run erase -- person <issuer> <subject>` or `npm run erase -- course <courseId>` |
 
 The published CI lane runs static checks, migrations, a build, and a readiness
 probe against PostgreSQL and S3-compatible storage. It does not include a server

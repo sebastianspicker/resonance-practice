@@ -1,9 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
 import crypto from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { config, oidcConfig } from '../../../../platform/config.js';
 import { ErrorCodes } from '../../../../platform/http/errorCodes.js';
 import { ApiError } from '../../../../platform/http/errors.js';
+import { providerErrorLogFields } from '../../../../platform/http/requestLog.js';
 import {
   consumeOidcAttempt,
   displayNameFromClaims,
@@ -13,7 +14,13 @@ import {
   roleFromClaims,
   resolveIssuerScopedIdentity,
 } from '../../application/oidc.js';
-import { validateAppCodeChallenge } from '../../application/auth.js';
+import { admitSignIn } from './signInAdmission.js';
+import {
+  clearOidcAttemptCookie,
+  OIDC_COOKIE,
+  redirectSignInFailure,
+  returnSignInErrorToApp,
+} from './signInFailure.js';
 import {
   apiLimiter,
   apiRateLimit,
@@ -21,13 +28,13 @@ import {
   requestCost,
 } from '../../../../platform/http/rateLimit.js';
 
+const browserRoute = { config: { rateLimit: apiRateLimit }, errorHandler: returnSignInErrorToApp };
+
 export function registerOidcRoutes(app: FastifyInstance, prisma: PrismaClient) {
-  app.get('/auth/oidc/login', { config: { rateLimit: apiRateLimit } }, async (request, reply) => {
-    await apiLimiter.consume(request.ip, requestCost(request)).catch(rejectRateLimited);
-    const client = await requireOidcClient();
-    const appCodeChallenge = validateAppCodeChallenge(
-      (request.query as { app_code_challenge?: unknown }).app_code_challenge
-    );
+  app.get('/auth/oidc/login', browserRoute, async (request, reply) => {
+    const appCodeChallenge = await admitSignIn(request);
+    const client = await discoverOidcClient(request.log);
+    if (!client) return redirectSignInFailure(reply, 'provider_unavailable');
     const attempt = await issueOidcAttempt(prisma, appCodeChallenge);
     const authorizationUrl = client.authorizationUrl({
       scope: oidcConfig!.scopes,
@@ -37,75 +44,67 @@ export function registerOidcRoutes(app: FastifyInstance, prisma: PrismaClient) {
       code_challenge_method: 'S256',
     });
     reply.header('Set-Cookie', oidcAttemptCookie(attempt));
-    reply.redirect(authorizationUrl);
+    return reply.redirect(authorizationUrl);
   });
 
-  app.get(
-    '/auth/oidc/callback',
-    { config: { rateLimit: apiRateLimit } },
-    async (request, reply) => {
-      await apiLimiter.consume(request.ip, requestCost(request)).catch(rejectRateLimited);
-      const client = await requireOidcClient();
-      const params = client.callbackParams(request.raw);
-      const state = typeof params.state === 'string' ? params.state : undefined;
-      const cookieAttempt = parseOidcAttemptCookie(request.headers.cookie);
+  app.get('/auth/oidc/callback', browserRoute, async (request, reply) => {
+    await apiLimiter.consume(request.ip, requestCost(request)).catch(rejectRateLimited);
+    const client = await discoverOidcClient(request.log);
+    if (!client) return redirectSignInFailure(reply, 'provider_unavailable');
+    const params = client.callbackParams(request.raw);
+    const state = typeof params.state === 'string' ? params.state : undefined;
+    const cookieAttempt = parseOidcAttemptCookie(request.headers.cookie);
 
-      if (
-        !state ||
-        !cookieAttempt ||
-        cookieAttempt.state !== state ||
-        !(await consumeOidcAttempt(prisma, cookieAttempt))
-      ) {
-        throw new ApiError(
-          400,
-          ErrorCodes.VALIDATION_ERROR,
-          'Invalid or expired OIDC state parameter'
-        );
-      }
-
-      let tokenSet;
-      try {
-        tokenSet = await client.callback(oidcConfig!.redirectUri, params, {
-          state,
-          nonce: cookieAttempt.nonce,
-          code_verifier: cookieAttempt.codeVerifier,
-        });
-      } catch (err) {
-        request.log.warn({ err }, 'oidc_callback_failed');
-        throw new ApiError(401, ErrorCodes.INVALID_CODE, 'OIDC token exchange failed');
-      }
-
-      const claims = tokenSet.claims();
-      const sub = claims.sub;
-      if (!sub) {
-        throw new ApiError(401, ErrorCodes.INVALID_TOKEN, 'OIDC token missing sub claim');
-      }
-
-      const issuer = typeof claims.iss === 'string' ? claims.iss : undefined;
-      if (!issuer) {
-        throw new ApiError(401, ErrorCodes.INVALID_TOKEN, 'OIDC token missing issuer claim');
-      }
-      const displayName = displayNameFromClaims(claims as Record<string, unknown>);
-      const globalRole = roleFromClaims(claims as Record<string, unknown>);
-      const userId = await resolveIssuerScopedIdentity(
-        prisma,
-        issuer,
-        sub,
-        displayName,
-        globalRole
-      );
-
-      const code = await issueProdAuthCode(prisma, userId, cookieAttempt.appCodeChallenge);
-
-      // Redirect to the app's custom URL scheme with the internal code.
-      // The iOS app registers resonance:// so ASWebAuthenticationSession captures this redirect.
-      const appCallbackUrl = new URL(config.appRedirectUri);
-      appCallbackUrl.searchParams.set('code', code);
-      reply.header('Set-Cookie', clearOidcAttemptCookie());
-      reply.redirect(appCallbackUrl.toString());
-      // #lizard forgives: one linear job; its length is sequential steps, not mixed concerns
+    if (
+      !state ||
+      !cookieAttempt ||
+      cookieAttempt.state !== state ||
+      !(await consumeOidcAttempt(prisma, cookieAttempt))
+    ) {
+      return redirectSignInFailure(reply, 'expired');
     }
-  );
+
+    let tokenSet;
+    try {
+      tokenSet = await client.callback(oidcConfig!.redirectUri, params, {
+        state,
+        nonce: cookieAttempt.nonce,
+        code_verifier: cookieAttempt.codeVerifier,
+      });
+    } catch (err) {
+      const failure = providerErrorLogFields(err);
+      request.log.warn({ failure }, 'oidc_callback_failed');
+      return redirectSignInFailure(
+        reply,
+        failure.code === 'access_denied' ? 'access_denied' : 'failed'
+      );
+    }
+
+    const claims = tokenSet.claims();
+    if (!claims.sub || typeof claims.iss !== 'string') {
+      request.log.warn('oidc_identity_claims_missing');
+      return redirectSignInFailure(reply, 'failed');
+    }
+    const displayName = displayNameFromClaims(claims as Record<string, unknown>);
+    const globalRole = roleFromClaims(claims as Record<string, unknown>);
+    const userId = await resolveIssuerScopedIdentity(
+      prisma,
+      claims.iss,
+      claims.sub,
+      displayName,
+      globalRole
+    );
+
+    const code = await issueProdAuthCode(prisma, userId, cookieAttempt.appCodeChallenge);
+
+    // Redirect to the app's custom URL scheme with the internal code.
+    // The iOS app registers resonance:// so ASWebAuthenticationSession captures this redirect.
+    const appCallbackUrl = new URL(config.appRedirectUri);
+    appCallbackUrl.searchParams.set('code', code);
+    reply.header('Set-Cookie', clearOidcAttemptCookie());
+    return reply.redirect(appCallbackUrl.toString());
+    // #lizard forgives: one linear job; its length is sequential steps, not mixed concerns
+  });
 }
 
 type BrowserOidcAttempt = {
@@ -115,8 +114,6 @@ type BrowserOidcAttempt = {
   browserBinding: string;
   appCodeChallenge: string;
 };
-
-const OIDC_COOKIE = 'resonance_oidc_attempt';
 
 function codeChallenge(verifier: string): string {
   return crypto.createHash('sha256').update(verifier).digest('base64url');
@@ -131,10 +128,6 @@ function oidcAttemptCookie(attempt: BrowserOidcAttempt): string {
   return `${OIDC_COOKIE}=${encoded}.${signature}; HttpOnly; SameSite=Lax; Path=/auth/oidc/callback; Max-Age=600${
     oidcConfig && oidcConfig.redirectUri.startsWith('https:') ? '; Secure' : ''
   }`;
-}
-
-function clearOidcAttemptCookie(): string {
-  return `${OIDC_COOKIE}=; HttpOnly; SameSite=Lax; Path=/auth/oidc/callback; Max-Age=0`;
 }
 
 function parseOidcAttemptCookie(header: string | undefined): BrowserOidcAttempt | null {
@@ -168,7 +161,7 @@ function isBrowserOidcAttempt(value: unknown): value is BrowserOidcAttempt {
   );
 }
 
-async function requireOidcClient() {
+async function discoverOidcClient(log: FastifyBaseLogger) {
   if (!oidcConfig) {
     throw new ApiError(
       501,
@@ -176,5 +169,10 @@ async function requireOidcClient() {
       'OIDC is not configured on this server'
     );
   }
-  return getOidcClient();
+  try {
+    return await getOidcClient();
+  } catch (err) {
+    log.error({ failure: providerErrorLogFields(err) }, 'oidc_discovery_failed');
+    return null;
+  }
 }

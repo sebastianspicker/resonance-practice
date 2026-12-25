@@ -21,7 +21,9 @@ live under `/api/v1`.
 
 `/dev/*` routes are loopback-only development support, not an external
 integration contract. Native production sign-in sends an `app_code_challenge`
-to `GET /auth/login`. `POST /auth/session` then requires the one-time `code`,
+to `GET /auth/login`. If the browser part fails, the app callback receives
+`?error=` with `access_denied`, `expired`, `provider_unavailable`,
+`rate_limited`, or `failed` instead of a code. `POST /auth/session` then requires the one-time `code`,
 the matching `codeVerifier`, and a `redirectUri` that exactly equals the
 configured `APP_AUTH_REDIRECT_URI`. The native app's PKCE exchange is separate
 from the browser-to-identity-provider PKCE flow.
@@ -31,7 +33,7 @@ from the browser-to-identity-provider PKCE flow.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/v1/courses` | Courses visible to the authenticated user. |
-| `GET` | `/api/v1/courses/:courseId/entries` | Accessible entries for a course. |
+| `GET` | `/api/v1/courses/:courseId/entries` | Accessible entries for a course. Optional `status` filter: students see all their own entries by default, teachers `submitted` ones. |
 | `GET` | `/api/v1/courses/:courseId/review-queue` | Teacher review queue for a course. Optional `status=reviewed` lists reviewed entries instead of submitted ones; any other `status` value is a 400 `VALIDATION_ERROR`. |
 | `GET` | `/api/v1/entries/:entryId` | An accessible entry. |
 | `GET` | `/api/v1/entries/:entryId/feedback` | Feedback for an accessible entry. |
@@ -65,15 +67,29 @@ POST /api/v1/sync/commands
 The request body is `{ "commands": [...] }` with one to 25 commands. Each command
 has an `operationId`, `entityId`, `kind`, `payload`, and, where needed, a
 `baseVersion`. Supported kinds are `createEntry`, `updateEntry`,
-`replaceCaptureMarkers`, `submitEntry`, `deleteEntry`, and `createFeedback`.
+`replaceCaptureMarkers`, `discardArtifact`, `submitEntry`, `deleteEntry`, and
+`createFeedback`. `createEntry`, `createFeedback`, and `discardArtifact` need no
+`baseVersion`.
+
+- `discardArtifact` (`payload.artifactId`) removes a recording from a draft, so
+  that an unfinished upload does not block submission. An unknown ID counts as
+  discarded, and the entry version does not change.
+- `deleteEntry` is open to the student while the entry is a draft, and to
+  teachers of the course once it is submitted or reviewed. It also removes the
+  recordings, marks, and feedback, and cannot be undone.
+- A retry may carry a newer `baseVersion` with the same `operationId`; it still
+  counts as the same operation.
 
 Each result reports the operation, entity, kind, and a status: `applied`,
-`duplicate`, `conflict`, `rejected`, or `retryable`. Entry-changing results carry
-`currentVersion` and the entry `resource`; a `conflict` for a stale
+`duplicate`, `conflict`, `rejected`, or `retryable`. An `applied` result carries
+`currentVersion` and the entry `resource`, except for `deleteEntry` and
+`discardArtifact`; a `duplicate` carries no `resource`. A `conflict` for a stale
 `baseVersion` carries the server's current version and entry so the client can
 recover. `rejected` and `retryable` results carry an error `code` and
-`message`. Do not add unversioned
-resource-mutation routes; the command contract is what provides ordering,
+`message`. `withdrawVideo` lets a student delete one video (`artifactId`) of a
+submitted or reviewed entry; feedback on it stays with the entry. `createFeedback` on a recording may name the
+`entryId` as well, so that it is accepted after a withdrawal. One malformed command fails the whole request with status 400. Do not
+add unversioned resource-mutation routes; the command contract is what provides ordering,
 idempotency, ownership, and optimistic-concurrency guarantees.
 
 ## Media sessions
@@ -85,15 +101,32 @@ idempotency, ownership, and optimistic-concurrency guarantees.
 | `POST` | `/api/v1/artifacts/:artifactId/download-session` | Requests a short-lived download URL. |
 
 These operations require authentication and enforce media visibility through the
-owning entry and course. Creation requires the requested type, size, and a
-padded-base64 SHA-256 checksum. The response's `uploadUrl` must be used with
-exactly the returned `requiredHeaders` (`Content-Type`, `Content-Length`,
+owning entry and course. Creation takes `operationId`, `entryId`, `artifactId`,
+`type`, `durationSeconds`, `sizeBytes`, `checksumSha256` (padded base64) and the
+entry's `baseVersion`. A video also carries `consentConfirmedAt`, the time at which
+everyone in it agreed; a lesson is accepted only if every video has it. If the
+recording has already arrived, the answer says `completed: true` and `uploadUrl`
+is null. The response's `uploadUrl` must be used with exactly the returned `requiredHeaders` (`Content-Type`, `Content-Length`,
 `x-amz-checksum-sha256`); length and checksum are part of the signature, so the
 storage service rejects a request that omits or alters them. Completion
 verifies those properties and bounded ISO-BMFF M4A/MP4 brand and
 audio/video-track evidence before publication, and returns exactly `artifact`
-and `currentVersion`. Do not log the returned
-download URL.
+and `currentVersion`. The upload URL expires
+after `expiresInSeconds`; a transfer that started in time can still be completed
+for about three hours after that. Do not log the returned download URL.
+
+## Limits
+
+| What | Limit |
+| --- | --- |
+| One file | 300 MiB |
+| Uploads of one user in 30 days | 500 recordings or 10 GiB |
+| Commands in one sync request | 25 |
+| Request body | 1 MiB |
+| Marks in one feedback or one video | 50, each note up to 1,000 characters |
+| Goal, reflection, comment | 10,000 characters |
+| Tags | 30 of 100 characters each |
+| Requests per minute | 1,000 per address and 100 per signed-in user; sign-in and refresh 60 per address |
 
 ## Errors
 

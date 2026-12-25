@@ -15,6 +15,9 @@ echo "Checking iOS source layering..."
 node ./scripts/check-ios-layers.mjs --self-test
 node ./scripts/check-ios-layers.mjs
 
+echo "Checking German and English texts..."
+node ./scripts/check-localizations.mjs
+
 echo "Validating demo fixture..."
 node ./scripts/demo/validate-fixture.mjs
 

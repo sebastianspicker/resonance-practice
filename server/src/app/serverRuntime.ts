@@ -10,6 +10,7 @@ import { requireAuth } from '../modules/identity/http/authenticate.js';
 import { config, limits } from '../platform/config.js';
 import { ErrorCodes } from '../platform/http/errorCodes.js';
 import { ApiError, sendError } from '../platform/http/errors.js';
+import { requestLogFields } from '../platform/http/requestLog.js';
 import { apiRateLimit, isLoopback } from '../platform/http/rateLimit.js';
 import { registerMediaRoutes } from '../modules/media/http/routes.js';
 import { registerAuthRoutes } from '../modules/identity/http/routes.js';
@@ -63,20 +64,27 @@ function classifyFastifyError(error: FastifyErrorShape) {
 }
 
 export function createApiApp() {
-  return Fastify({
+  const app = Fastify({
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
-    logger: {
-      redact: [
-        'req.headers.authorization',
-        'req.body.password',
-        'req.body.refreshToken',
-        'req.body.accessToken',
-        'req.body.code',
-      ],
-    },
+    logger: { serializers: { req: requestLogFields } },
     trustProxy: config.trustProxy.length > 0 ? config.trustProxy : false,
     requestIdHeader: 'x-request-id',
     bodyLimit: limits.bodyLimitBytes,
+  });
+  acceptEmptyJsonBodies(app);
+  return app;
+}
+
+/**
+ * Installed clients declare JSON on every POST, including those without a body
+ * (completing an upload, opening a recording). Routes that need a body still
+ * reject a missing one themselves.
+ */
+function acceptEmptyJsonBodies(app: FastifyInstance) {
+  const parseJson = app.getDefaultJsonParser('error', 'error');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
+    if (body.length === 0) return done(null, undefined);
+    return parseJson(request, body as string, done);
   });
 }
 
@@ -140,6 +148,8 @@ function registerRequestHooks(app: FastifyInstance) {
   app.addHook('onSend', async (request, reply) => {
     reply.removeHeader('x-powered-by');
     reply.header('x-request-id', request.id);
+    // Answers hold tokens, private entries or upload addresses. No cache on the way may keep them.
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
   });
 
   app.addHook('preHandler', async (request) => {

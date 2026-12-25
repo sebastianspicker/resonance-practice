@@ -1,4 +1,4 @@
-import AVFoundation
+import PhotosUI
 import SwiftData
 import SwiftUI
 
@@ -7,19 +7,13 @@ extension EntryDetailView {
     Binding(get: { entry.captureProfile ?? .teacherLearner }, set: { updateCaptureProfile($0) })
   }
 
-  var draftInstruction: String {
-    entry.kind == .teachingLesson
-      ? "Film or import a lesson video, then submit for course review."
-      : "Record audio above, then submit for your teacher to review."
-  }
-
   func startRecording() {
-    guard entry.status == .draft else {
-      reportSubmissionError("Only draft entries can be recorded.")
-      return
-    }
+    guard entry.status == .draft else { return }
     let url = FileStore.createAudioFileURL(entryId: entry.id)
-    do { try recorder.startRecording(to: url) } catch { reportSubmissionError(error.localizedDescription) }
+    do { try recorder.startRecording(to: url) } catch {
+      retakenArtifactID = nil
+      report(error)
+    }
   }
 
   func reloadServerCopy() {
@@ -29,7 +23,7 @@ extension EntryDetailView {
         reflectionText = entry.notes ?? ""
         practiceError = nil
         practiceStage = PracticeEntryStage.initial(for: entry, section: nil)
-      } catch { errorReporter.report(error) }
+      } catch { report(error) }
     }
   }
 
@@ -37,36 +31,28 @@ extension EntryDetailView {
     do {
       _ = try syncManager.duplicateAsNewDraft(entry, modelContext: modelContext)
       finishPractice()
-    } catch { errorReporter.report(error) }
+    } catch { report(error) }
   }
 
-  func stopRecording() {
-    _ = finishRecording()
-  }
-
+  /// Closes the take and attaches it to the entry. The file decides whether there is one, never a timer.
   @discardableResult
   func finishRecording() -> Bool {
-    // An earlier stop (auto-stop, interruption) already attached this file.
+    // An earlier stop (interruption, leaving the screen) already attached this file.
     guard recorder.isRecording else { return false }
-    recorder.stopRecording()
-    guard let url = recorder.lastURL else {
-      reportSubmissionError("Recording file is unavailable.")
-      return false
-    }
-    guard recorder.duration > 0, FileManager.default.fileExists(atPath: url.path) else {
-      FileStore.deleteFileIfExists(atPath: url.path)
-      reportSubmissionError("Recording did not complete, so no audio was attached.")
+    retakenArtifactID = nil
+    guard let recording = recorder.stopRecording() else {
+      if let url = recorder.lastURL { FileStore.deleteFileIfExists(atPath: url.path) }
+      reportSubmissionError(String(localized: "Nothing was recorded. Try again."))
       return false
     }
     let artifact = LocalArtifact(
       id: UUID().uuidString, entryId: entry.id, type: .audio,
-      durationSeconds: Int(recorder.duration), localPath: url.path)
+      durationSeconds: recording.durationSeconds, localPath: recording.url.path)
     entry.artifacts.append(artifact)
     modelContext.insert(artifact)
-    guard saveEntryChanges() else {
-      entry.artifacts.removeAll { $0.id == artifact.id }
-      modelContext.delete(artifact)
-      return false
+    if !saveEntryChanges() {
+      // The take stays in the entry and is stored with the next change that can be saved.
+      practiceError = String(localized: "The recording is on this device, but the entry could not be saved. Free some space, then choose “Keep as draft”.")
     }
     syncManager.enqueue(type: .syncArtifact, payload: .artifact(.init(artifactId: artifact.id, baseVersion: nil)))
     return true
@@ -97,11 +83,12 @@ extension EntryDetailView {
     persistEntryMetadataUpdate()
   }
 
-  func updateGoalText(_ text: String) {
-    guard entry.status == .draft else { return }
-    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty, trimmed != entry.goalText else { return }
-    entry.goalText = trimmed
+  func updateDetails(_ draft: NewEntryDraft) {
+    guard canEditPractice else { return }
+    entry.goalText = draft.goalText.trimmingCharacters(in: .whitespacesAndNewlines)
+    entry.practiceDate = draft.practiceDate
+    entry.durationSeconds = Int(draft.durationMinutes).map { $0 * 60 }
+    entry.tags = draft.parsedTags
     persistEntryMetadataUpdate()
   }
 
@@ -112,135 +99,94 @@ extension EntryDetailView {
     syncManager.enqueue(type: .updateEntry, payload: .entry(.init(entryId: entry.id)))
   }
 
-  /// Removes the last local pending/queued audio when possible, then starts a new recording.
-  func retakeLastLocalAudio() {
-    guard entry.status == .draft else { return }
-
-    let retakeCandidates = entry.artifacts
-      .filter { $0.type == .audio && !$0.localPath.isEmpty }
-      .filter { $0.syncPhase == .queued || $0.uploadState == .pending }
-      .sorted { $0.createdAt < $1.createdAt }
-
-    if let artifact = retakeCandidates.last {
-      guard syncManager.discardQueuedUpload(artifactID: artifact.id) else {
-        reportSubmissionError("This recording is uploading right now. Try again when the upload has finished.")
-        return
-      }
-      if playingArtifactID == artifact.id {
-        playbackTask?.cancel()
-        player.stop()
-        playingArtifactID = nil
-      }
-      FileStore.deleteFileIfExists(atPath: artifact.localPath)
-      entry.artifacts.removeAll { $0.id == artifact.id }
-      modelContext.delete(artifact)
-      guard saveEntryChanges() else { return }
-    }
-
-    startRecording()
+  /// Records a new take in place of an earlier one. That one goes only when the student ends the new take.
+  func retake(_ artifact: LocalArtifact) {
+    guard entry.status == .draft, artifact.type == .audio else { return }
+    retakenArtifactID = artifact.id
+    practiceStage = .record
+    requestGuidedRecording()
   }
 
-  /// Removes a draft's video that has not uploaded (pending or failed), e.g. after a size rejection.
-  func removeLocalVideo(_ artifact: LocalArtifact) {
-    guard entry.status == .draft, artifact.type == .video,
-      artifact.uploadState == .pending || artifact.uploadState == .failed
-    else { return }
-    guard syncManager.discardQueuedUpload(artifactID: artifact.id) else {
-      reportSubmissionError("This video is uploading right now. Try again when the upload has finished.")
-      return
+  /// Removes a recording and its marks, on this device and on the server. After submission only a video.
+  func removeRecording(_ artifact: LocalArtifact) {
+    guard entry.status == .draft || canWithdraw(artifact) else { return }
+    if isCurrent(artifact) { player.stop() }
+    Task {
+      do {
+        try await syncManager.discardRecording(artifact, from: entry, modelContext: modelContext)
+      } catch { report(error) }
     }
-    if playingArtifactID == artifact.id {
-      playbackTask?.cancel()
-      player.stop()
-      playingArtifactID = nil
-    }
-    FileStore.deleteFileIfExists(atPath: artifact.localPath)
-    entry.artifacts.removeAll { $0.id == artifact.id }
-    for marker in captureMarkers(for: artifact) {
-      entry.captureMarkers.removeAll { $0.id == marker.id }
-      modelContext.delete(marker)
-    }
-    modelContext.delete(artifact)
-    _ = saveEntryChanges()
   }
 
-  func attachLessonVideo(_ result: Result<[URL], Error>) async {
-    guard hasTeachingLessonConsent() else {
-      reportSubmissionError("Confirm private course review before filming or importing.")
-      return
-    }
+  func canWithdraw(_ artifact: LocalArtifact) -> Bool {
+    entry.status != .draft && artifact.type == .video && authManager.session?.userId == entry.studentId
+  }
+
+  func importLessonVideo(from item: PhotosPickerItem) async {
+    isImportingVideo = true
+    defer { isImportingVideo = false }
     do {
-      guard let sourceURL = try result.get().first else { return }
-      let didAccess = sourceURL.startAccessingSecurityScopedResource()
-      defer { if didAccess { sourceURL.stopAccessingSecurityScopedResource() } }
-      if let size = try sourceURL.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-        Int64(size) > ServerLimits.maxUploadSizeBytes
-      {
-        reportSubmissionError("This video is larger than the 100 MB upload limit. Choose a shorter video.")
+      guard let picked = try await item.loadTransferable(type: PickedVideo.self) else {
+        throw LessonVideoImport.ImportError.unreadable
+      }
+      defer { picked.deleteTemporaryCopy() }
+      await importLessonVideo(from: picked.url)
+    } catch { report(error) }
+  }
+
+  func importLessonVideo(from source: URL) async {
+    guard let agreedAt = importAgreedAt else {
+      reportSubmissionError(String(localized: "Confirm first that everyone in the recording agrees."))
+      return
+    }
+    isImportingVideo = true
+    // Making a long video smaller takes minutes, and a locked screen would end it.
+    ScreenAwake.hold(.videoImport)
+    defer {
+      isImportingVideo = false
+      ScreenAwake.release(.videoImport)
+    }
+    practiceError = nil
+    do {
+      let video = try await LessonVideoImport.bring(source, forEntry: entry.id)
+      // The entry may have been deleted or submitted while a long video was being prepared.
+      guard entry.modelContext != nil, !entry.isDeleted, canEditPractice else {
+        FileStore.deleteFileIfExists(atPath: video.url.path)
         return
       }
-      let destination = FileStore.createVideoFileURL(
-        entryId: entry.id,
-        fileExtension: sourceURL.pathExtension.isEmpty ? "mp4" : sourceURL.pathExtension)
-      try FileManager.default.copyItem(at: sourceURL, to: destination)
-      FileStore.setFileProtection(url: destination)
-      let artifact = LocalArtifact(
-        id: UUID().uuidString, entryId: entry.id, type: .video,
-        durationSeconds: await videoDurationSeconds(url: destination), localPath: destination.path)
-      let didSetDefaultProfile = ensureTeachingLessonCaptureProfile()
-      entry.artifacts.append(artifact)
-      modelContext.insert(artifact)
-      try modelContext.save()
-      if didSetDefaultProfile {
-        syncManager.enqueue(type: .syncCaptureProfile, payload: .entry(.init(entryId: entry.id)))
-      }
-    } catch { errorReporter.report(error) }
+      attachLesson(
+        .init(videoURL: video.url, captureProfile: entry.captureProfile ?? .teacherLearner, markers: [],
+              durationSeconds: video.durationSeconds),
+        agreedAt: agreedAt)
+      importAgreedAt = nil
+    } catch { report(error) }
   }
 
   func finishLessonCapture(_ result: TeachingLessonCaptureResult) {
-    guard hasTeachingLessonConsent() else {
-      reportSubmissionError("Confirm private course review before filming or importing.")
-      return
-    }
-    let artifact = LocalArtifact(
-      id: UUID().uuidString, entryId: entry.id, type: .video,
-      durationSeconds: result.durationSeconds, localPath: result.videoURL.path)
-    entry.captureProfile = result.captureProfile
-    entry.updatedAt = Date()
-    entry.artifacts.append(artifact)
-    modelContext.insert(artifact)
-    for markerDraft in result.markers {
-      let marker = LocalCaptureMarker(
-        id: markerDraft.id, entryId: entry.id, artifactId: artifact.id,
-        timeSeconds: markerDraft.timeSeconds, kind: markerDraft.kind, note: markerDraft.note)
-      entry.captureMarkers.append(marker)
-      modelContext.insert(marker)
-    }
-    do { try modelContext.save() } catch {
-      errorReporter.report(error)
-      return
-    }
-    syncManager.enqueue(type: .syncCaptureProfile, payload: .entry(.init(entryId: entry.id)))
+    // The camera asks again for every take, so this is the latest confirmation.
+    attachLesson(result, agreedAt: Date())
   }
 
-  func videoDurationSeconds(url: URL) async -> Int {
-    let asset = AVURLAsset(url: url)
-    guard let duration = try? await asset.load(.duration) else { return 0 }
-    let seconds = CMTimeGetSeconds(duration)
-    return seconds.isFinite && seconds > 0 ? Int(seconds.rounded()) : 0
+  private func attachLesson(_ result: TeachingLessonCaptureResult, agreedAt: Date) {
+    entry.attach(result, agreedAt: agreedAt, in: modelContext)
+    guard saveEntryChanges() else { return }
+    // The video itself is sent with the submission, because it can be large.
+    syncManager.enqueue(type: .updateEntry, payload: .entry(.init(entryId: entry.id)))
+    practiceError = nil
+    practiceStage = .reflect
   }
 
-  private func hasTeachingLessonConsent() -> Bool {
+  func hasTeachingLessonConsent() -> Bool {
     if entry.kind != .teachingLesson { return true }
     return entry.consentConfirmedAt != nil && entry.consentScope != nil
   }
 
-  private func saveEntryChanges() -> Bool {
+  func saveEntryChanges() -> Bool {
     do {
       try modelContext.save()
       return true
     } catch {
-      errorReporter.report(error)
+      report(error)
       return false
     }
   }

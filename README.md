@@ -7,7 +7,7 @@ A music practice journal with timestamped teacher feedback.
 > _Claude was used to polish and proof-read the code and documentation of this repository._
 
 [![CI](https://github.com/sebastianspicker/resonance-practice/actions/workflows/ci.yml/badge.svg)](https://github.com/sebastianspicker/resonance-practice/actions/workflows/ci.yml)
-[![Walkthrough](https://img.shields.io/badge/walkthrough-live-5e3fc4)](https://sebastianspicker.github.io/resonance-practice/)
+[![Walkthrough](https://img.shields.io/badge/walkthrough-live-0a3fd1)](https://sebastianspicker.github.io/resonance-practice/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Resonance is an offline-first practice journal for music students and their
@@ -34,13 +34,16 @@ readiness.
 </details>
 
 Every change is written on the device first, so the app keeps working when the
-connection drops and syncs in the background when it returns.
+connection drops. It sends waiting work when the connection returns while the app
+is open, and otherwise the next time it is opened.
 
 - Entries, audio, and reflections are saved on the device before anything
   touches the network.
-- Teaching-lesson capture requires explicit per-recording consent.
-- Teachers see only what their course membership exposes, and leave feedback
-  timestamped against the audio.
+- Teaching-lesson capture asks for everyone's consent before each recording.
+- Teachers see only what their course membership exposes, and answer with
+  lettered marks at exact places in the recording. Selecting a mark plays from
+  there.
+- The app is available in German and English.
 - Every resource change flows through a single idempotent, owner-bound command
   endpoint, which is one typed sync contract.
 - Media is private by default: uploads are checksum-bound; downloads are
@@ -55,66 +58,74 @@ server.
 
 Captured from the iOS app running in a simulator against the deterministic demo
 fixture. No real student data or recordings are shown.
+`./scripts/demo/capture-screenshots.sh` captures them again.
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-prepare.png" width="260" alt="Prepare screen: a practice entry with course, entry type, date, practice goal, duration, and tags, plus Record audio and Save draft buttons." />
-      <br /><b>Prepare</b>
-      <br /><sub>Set the goal, entry type, and optional tags before recording.</sub>
+      <img src="demo/site/screenshots/iphone-prepare.png" width="260" alt="New entry with the steps Goal, Recording and Submission, a text field for the goal, and rows for kind, date, minutes and tags." />
+      <br /><b>Goal</b>
+      <br /><sub>Set the goal and optional details before recording.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-record-permission.png" width="260" alt="Record screen showing that microphone access is needed and that the draft is saved." />
-      <br /><b>Record</b>
-      <br /><sub>Microphone denial keeps the saved draft and explains how to fix it.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-reflect.png" width="260" alt="Reflect screen with audio playback, a seek slider, and a reflection field." />
-      <br /><b>Reflect</b>
-      <br /><sub>Play the take, scrub to any point, and write down what to work on.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-queued.png" width="260" alt="Queued screen stating the entry is saved and waiting for a connection." />
-      <br /><b>Queue</b>
-      <br /><sub>Submitting moves the entry into the local outbox until it can sync.</sub>
+      <img src="demo/site/screenshots/iphone-record-permission.png" width="260" alt="Recording step, ready to record, with a clock at 0:00, the microphone level and the button Start recording." />
+      <br /><b>Recording</b>
+      <br /><sub>A large clock and the microphone level. Everything is saved on the device first.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-review.png" width="260" alt="Offline final-review screen showing the goal, privacy, and submission finality." />
-      <br /><b>Final review (offline)</b>
-      <br /><sub>Recipient, privacy scope, and finality are shown before submitting.</sub>
+      <img src="demo/site/screenshots/iphone-reflect.png" width="260" alt="Recording with timeline and play button above a text field titled What did you notice." />
+      <br /><b>Reflection</b>
+      <br /><sub>Listen to the recording and note what you noticed.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-submitted.png" width="260" alt="Submitted confirmation listing recording uploaded, submission confirmed, and teacher availability." />
+      <img src="demo/site/screenshots/iphone-queued.png" width="260" alt="Screen titled Waiting for a connection, with a clock symbol, the goal, the recording and the reflection." />
+      <br /><b>Waiting to send</b>
+      <br /><sub>Offline, the entry waits on the device, and the teachers cannot see it yet.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="demo/site/screenshots/iphone-review.png" width="260" alt="Screen titled Ready to submit, with goal, recording, reflection and a note that the device is offline." />
+      <br /><b>Before submitting</b>
+      <br /><sub>Check goal, recording and reflection once more, also offline.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="demo/site/screenshots/iphone-submitted.png" width="260" alt="Screen titled Submitted, saying that the teachers of the course can see the entry now." />
       <br /><b>Submitted</b>
-      <br /><sub>Confirmation is driven by the real submitted entry state.</sub>
+      <br /><sub>The teachers of the course can see the entry.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="demo/site/screenshots/ipad-reflect.png" width="260" alt="iPad split view showing the course sidebar and the reflect step." />
+      <img src="demo/site/screenshots/iphone-feedback.png" width="260" alt="Entry with feedback: mark A on the timeline at 0:22 and the same letter next to the note Timing slips here." />
+      <br /><b>Feedback</b>
+      <br /><sub>A lettered mark stands on the timeline and beside the teacher’s note. Tapping it plays from there.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="demo/site/screenshots/ipad-review.png" width="260" alt="iPad with the course list on the left and a student’s submission with recording, reflection and feedback form on the right." />
+      <br /><b>Teacher’s review</b>
+      <br /><sub>Status, comment and marks for a student’s recording.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="demo/site/screenshots/ipad-reflect.png" width="260" alt="iPad with the list of courses and tools on the left and the reflection step on the right." />
       <br /><b>iPad</b>
-      <br /><sub>The same flow inside the split-view course and tool shell.</sub>
+      <br /><sub>Courses beside the current entry.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-reflect-dark.png" width="260" alt="Reflect screen in dark appearance." />
+      <img src="demo/site/screenshots/iphone-reflect-dark.png" width="260" alt="The reflection step in dark appearance." />
       <br /><b>Dark appearance</b>
-      <br /><sub>Lifecycle and privacy state stay legible without relying on color.</sub>
+      <br /><sub>The reflection step in dark mode.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-reflect-large-text.png" width="260" alt="Reflect screen at an accessibility text size." />
+      <img src="demo/site/screenshots/iphone-reflect-large-text.png" width="260" alt="The reflection step with a large accessibility text size; long words wrap." />
       <br /><b>Larger text</b>
-      <br /><sub>Layouts reflow with Dynamic Type instead of clipping content.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="demo/site/screenshots/iphone-review-online.png" width="260" alt="Final-review screen with an online connectivity indicator." />
-      <br /><b>Final review (online)</b>
-      <br /><sub>The review screen names the current connectivity state.</sub>
+      <br /><sub>Text wraps instead of being cut off.</sub>
     </td>
   </tr>
 </table>
@@ -126,7 +137,7 @@ The same tour is available as a gallery on the
 
 | Path | Purpose | Runtime and lifecycle |
 | --- | --- | --- |
-| [`ios/ResonanceApp/`](ios/ResonanceApp/README.md) | Offline SwiftUI client: local persistence, capture, review, and synchronization | iOS/iPadOS 17+, built and tested with Xcode |
+| [`ios/ResonanceApp/`](ios/ResonanceApp/README.md) | Offline SwiftUI client: local persistence, capture, review, and synchronization | iOS/iPadOS 17+, built with Xcode |
 | [`server/`](server/README.md) | Fastify API: identity, authorization, persistence, media sessions, and synchronization | Private Node.js 24 package, built and run as one server monolith |
 | [`demo/site/`](demo/site/README.md) | Presentation-only browser walkthrough | Dependency-free static files, published independently with GitHub Pages |
 | [`contracts/`](contracts/v1-api-contract.json) | Canonical v1 routes and cross-client wire vocabulary | Repository validation checks the document, server routes, and Swift networking models |
@@ -151,6 +162,7 @@ From the repository root:
 
 ```bash
 cp server/.env.example server/.env
+printf '\nJWT_REFRESH_SECRET=%s\n' "$(openssl rand -base64 32)" >> server/.env
 docker compose -f infra/docker-compose.yml up -d
 
 cd server
@@ -191,7 +203,7 @@ loopback `resonance_test` database. Review the safety requirements in
 ## Documentation
 
 - [Product](PRODUCT.md): supported workflows and product boundaries.
-- [Design](DESIGN.md): interaction and accessibility principles.
+- [Design](DESIGN.md): marks, colours, type, wording, and the sign.
 - [Architecture](docs/ARCHITECTURE.md): component ownership, dependency rules,
   state, and runtime flows.
 - [API](docs/API.md): current HTTP routes and synchronization contract.

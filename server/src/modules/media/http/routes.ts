@@ -14,6 +14,7 @@ import {
   requireEnum,
   requireNumber,
   requireRecord,
+  requireValidDate,
 } from '../../../platform/http/input.js';
 import {
   apiLimiter,
@@ -34,12 +35,13 @@ export function registerMediaRoutes(
     async (request) => {
       await apiLimiter.consume(request.ip, requestCost(request)).catch(rejectRateLimited);
       const body = requireRecord(request.body, 'body');
+      const type = requireEnum(body.type, 'type', ['audio', 'video'] as const);
       return createArtifactSession(prisma, s3, {
         userId: authenticatedUser(request).id,
         operationId: requireClientId(body.operationId, 'operationId'),
         entryId: requireClientId(body.entryId, 'entryId'),
         artifactId: requireClientId(body.artifactId, 'artifactId'),
-        type: requireEnum(body.type, 'type', ['audio', 'video'] as const),
+        type,
         durationSeconds: requireNumber(body.durationSeconds, 'durationSeconds', {
           integer: true,
           min: 0,
@@ -51,6 +53,7 @@ export function registerMediaRoutes(
           max: limits.maxUploadSizeBytes,
         }),
         checksumSha256: requireChecksumSha256(body.checksumSha256),
+        consentConfirmedAt: parseVideoConsent(type, body.consentConfirmedAt),
         baseVersion: requireNumber(body.baseVersion, 'baseVersion', { integer: true, min: 1 }),
       });
     }
@@ -73,22 +76,27 @@ export function registerMediaRoutes(
   app.post(
     '/api/v1/artifacts/:artifactId/download-session',
     { preHandler: requireAuth, config: { rateLimit: apiRateLimit } },
-    async (request, reply) => {
+    async (request) => {
       await apiLimiter.consume(request.ip, requestCost(request)).catch(rejectRateLimited);
       const artifactId = requireClientId(
         (request.params as { artifactId: string }).artifactId,
         'artifactId'
       );
-      const session = await createDownloadSession(
-        prisma,
-        s3,
-        authenticatedUser(request).id,
-        artifactId
-      );
-      reply.header('Cache-Control', 'no-store');
-      return session;
+      return createDownloadSession(prisma, s3, authenticatedUser(request).id, artifactId);
     }
   );
+}
+
+function parseVideoConsent(type: 'audio' | 'video', value: unknown): Date | null {
+  if (value === undefined || value === null) return null;
+  if (type !== 'video') {
+    throw new ApiError(
+      400,
+      ErrorCodes.VALIDATION_ERROR,
+      'consentConfirmedAt is only valid for videos'
+    );
+  }
+  return requireValidDate(value, 'consentConfirmedAt');
 }
 
 function requireChecksumSha256(value: unknown): string {

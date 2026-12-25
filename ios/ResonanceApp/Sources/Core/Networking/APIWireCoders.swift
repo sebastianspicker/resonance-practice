@@ -18,17 +18,16 @@ extension JSONEncoder {
 }
 
 extension JSONDecoder {
+    private static let wholeSeconds = Date.ISO8601FormatStyle()
+    private static let fractionalSeconds = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
     static let apiDecoder: JSONDecoder = {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let dateString = try container.decode(String.self)
-            let formatterWithFractional = ISO8601DateFormatter()
-            formatterWithFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = formatterWithFractional.date(from: dateString) { return date }
-            let formatterWithoutFractional = ISO8601DateFormatter()
-            formatterWithoutFractional.formatOptions = [.withInternetDateTime]
-            if let date = formatterWithoutFractional.date(from: dateString) { return date }
+            if let date = try? fractionalSeconds.parse(dateString) { return date }
+            if let date = try? wholeSeconds.parse(dateString) { return date }
             throw DecodingError.dataCorruptedError(
                 in: container, debugDescription: "Cannot decode date: \(dateString)")
         }

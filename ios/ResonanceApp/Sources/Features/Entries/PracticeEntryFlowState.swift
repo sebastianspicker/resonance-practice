@@ -1,8 +1,12 @@
+import Foundation
+
+// Which step an entry is on, and how far its submission has got.
+
 enum PracticeEntryStage {
   case record, reflect, check, receipt, details
 
   static func initial(for entry: LocalPracticeEntry, section: String?) -> Self {
-    if section == "feedback" { return .details }
+    if section == "feedback" || entry.status == .reviewed { return .details }
     if entry.status != .draft { return .receipt }
     if section == "guided-check" { return .check }
     return entry.artifacts.isEmpty || section == "guided-record" ? .record : .reflect
@@ -14,43 +18,33 @@ enum PracticeDeliveryState: Equatable {
   case unqueued, queued, sending, failed, submitted, reviewed
 
   static func resolve(
-    status: EntryStatus, hasSubmission: Bool, hasFailure: Bool, isOnline: Bool
+    status: EntryStatus, submission: DeliveryProgress?, hasFailedRecording: Bool, isOnline: Bool
   ) -> Self {
     if status == .reviewed { return .reviewed }
     if status == .submitted { return .submitted }
-    if hasFailure { return .failed }
-    guard hasSubmission else { return .unqueued }
+    guard let submission else { return .unqueued }
+    if submission == .failed || hasFailedRecording { return .failed }
     return isOnline ? .sending : .queued
   }
 
   var title: String {
     switch self {
-    case .unqueued: "Not submitted yet."
-    case .queued: "Saved. Waiting to send."
-    case .sending: "Sending for review."
-    case .failed: "Your entry needs attention."
-    case .submitted: "Submitted for review."
-    case .reviewed: "Your feedback is here."
+    case .unqueued: String(localized: "Not submitted yet")
+    case .queued: String(localized: "Waiting for a connection")
+    case .sending: String(localized: "Being sent")
+    case .failed: String(localized: "Not sent")
+    case .submitted: String(localized: "Submitted")
+    case .reviewed: String(localized: "Feedback received")
     }
   }
+}
 
-  var label: String {
-    switch self {
-    case .unqueued: "Private draft"
-    case .queued: "Queued · not submitted"
-    case .sending: "Sending · not submitted"
-    case .failed: "Not submitted · action needed"
-    case .submitted: "Submitted"
-    case .reviewed: "Reviewed"
-    }
-  }
+enum MarkSource: Equatable {
+  case own
+  case feedback(String)
+}
 
-  var isConfirmed: Bool { self == .submitted || self == .reviewed }
-
-  static func belongsToEntry(_ item: SyncQueueItem, entryID: String, ownerID: String) -> Bool {
-    guard item.ownerId == ownerID, item.taskType == .submitEntry,
-      let envelope = try? OutboxEnvelope.decode(payloadJSON: item.payloadJSON, taskType: .submitEntry)
-    else { return false }
-    return envelope.envelope.payload.entryID == entryID
-  }
+/// Takes over a reflection that changed elsewhere, unless something was typed here meanwhile.
+func rebasedReflection(typed: String, previous: String?, current: String?) -> String {
+  typed == (previous ?? "") ? current ?? "" : typed
 }

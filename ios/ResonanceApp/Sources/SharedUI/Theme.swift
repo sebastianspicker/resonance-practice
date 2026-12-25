@@ -1,121 +1,35 @@
 import SwiftUI
 
-// Studio Edition tokens. Keep existing names stable: this theme has broad shared-UI use.
+// Design tokens. Surfaces, text and buttons are black, white and grey; colour always means something.
+// DESIGN.md explains the rules and lists the contrast ratios.
 
 enum AppTheme {
-    // MARK: - Accent (Resonance violet)
-    static let accent = Color(
-        light: Color(red: 0.369, green: 0.247, blue: 0.769), // #5E3FC4
-        dark: Color(red: 0.718, green: 0.659, blue: 1.0) // #B7A8FF
-    )
-    static let accentStrong = Color(
-        light: Color(red: 0.294, green: 0.188, blue: 0.659), // #4B30A8
-        dark: Color(red: 0.784, green: 0.737, blue: 1.0) // #C8BCFF
-    )
-    static let selection = Color(
-        light: Color(red: 0.941, green: 0.929, blue: 1.0), // #F0EDFF
-        dark: Color(red: 0.149, green: 0.129, blue: 0.227) // #26213A
-    )
+    // MARK: - Surfaces and text
 
-    // MARK: - Studio workspace
-    static let workspaceBackground = Color(
-        light: Color(red: 0.961, green: 0.957, blue: 0.973), // #F5F4F8
-        dark: Color(red: 0.047, green: 0.051, blue: 0.071) // #0C0D12
-    )
-    static let workspaceSidebar = Color(
-        light: Color(red: 0.925, green: 0.918, blue: 0.953), // #ECEAF3
-        dark: Color(red: 0.059, green: 0.067, blue: 0.090) // #0F1117
-    )
-    static let workspacePanel = Color(
-        light: .white,
-        dark: Color(red: 0.071, green: 0.078, blue: 0.102) // #12141A
-    )
-    static let workspaceRaised = Color(
-        light: Color(red: 0.980, green: 0.976, blue: 0.988), // #FAF9FC
-        dark: Color(red: 0.086, green: 0.094, blue: 0.129) // #161821
-    )
-    static let workspaceBorder = Color(
-        light: Color(red: 0.078, green: 0.075, blue: 0.102).opacity(0.12),
-        dark: Color.white.opacity(0.12)
-    )
-    static let workspaceBorderStrong = Color(
-        light: Color(red: 0.078, green: 0.075, blue: 0.102).opacity(0.16),
-        dark: Color.white.opacity(0.16)
-    )
-    static let workspaceInk = Color(
-        light: Color(red: 0.078, green: 0.075, blue: 0.102), // #14131A
-        dark: Color(red: 0.949, green: 0.945, blue: 0.969)
-    )
-    static let workspaceInkSoft = Color(
-        light: Color(red: 0.227, green: 0.216, blue: 0.282), // #3A3748
-        dark: Color(red: 0.769, green: 0.753, blue: 0.824)
-    )
-    static let workspaceMuted = Color(
-        light: Color(red: 0.420, green: 0.400, blue: 0.478), // #6B667A
-        dark: Color(red: 0.561, green: 0.541, blue: 0.620)
-    )
+    static let paper = Color(light: 0xFFFFFF, dark: 0x000000)
+    /// Selected rows and quiet areas.
+    static let ground = Color(light: 0xF2F2F2, dark: 0x1A1A1A)
+    static let ink = Color(light: 0x000000, dark: 0xFFFFFF)
+    static let soft = Color(light: 0x565656, dark: 0xABABAB)
+    /// Dividers. Never the only sign that something can be tapped.
+    static let line = Color(light: 0xCFCFCF, dark: 0x3D3D3D)
+    /// Borders of fields and controls (at least 3:1 against paper and ground).
+    static let edge = Color(light: 0x767676, dark: 0x8C8C8C)
 
-    // Media stages are deliberately dark in every appearance. They give timed evidence
-    // enough contrast without making general application chrome feel heavy.
-    static let stage = Color(red: 0.075, green: 0.071, blue: 0.094) // #131218
-    static let stageInk = Color(red: 0.949, green: 0.945, blue: 0.969)
-    static let stageMuted = Color(red: 0.608, green: 0.596, blue: 0.659)
-    static let stageHairline = Color.white.opacity(0.14)
-    static let stagePlayed = Color(red: 0.718, green: 0.659, blue: 1.0)
+    // MARK: - Meaning (always next to a word or a letter)
 
-    // MARK: - Semantic status (always paired with text labels)
-    static let statusDraftFill = Color(light: Color(red: 0.941, green: 0.941, blue: 0.953), dark: Color(white: 0.16))
-    static let statusDraftForeground = Color(light: Color(red: 0.227, green: 0.216, blue: 0.282), dark: Color(white: 0.78))
-
-    static let statusLocalFill = Color(
-        light: Color(red: 0.933, green: 0.949, blue: 1.0),
-        dark: Color(red: 0.102, green: 0.133, blue: 0.251)
-    )
-    static let statusLocalForeground = Color(
-        light: Color(red: 0.208, green: 0.345, blue: 0.780),
-        dark: Color(red: 0.541, green: 0.643, blue: 1.0)
-    )
-
-    static let statusQueuedFill = Color(
-        light: Color(red: 1.0, green: 0.965, blue: 0.878),
-        dark: Color(red: 0.180, green: 0.141, blue: 0.063)
-    )
-    static let statusQueuedForeground = Color(
-        light: Color(red: 0.604, green: 0.404, blue: 0.0),
-        dark: Color(red: 0.910, green: 0.722, blue: 0.290)
-    )
-
-    static let statusSubmittedFill = Color(
-        light: Color(red: 0.941, green: 0.929, blue: 1.0),
-        dark: Color(red: 0.149, green: 0.129, blue: 0.227)
-    )
-    static let statusSubmittedForeground = Color(
-        light: Color(red: 0.310, green: 0.208, blue: 0.678),
-        dark: Color(red: 0.784, green: 0.737, blue: 1.0)
-    )
-
-    static let statusReviewedFill = Color(
-        light: Color(red: 0.910, green: 0.965, blue: 0.933),
-        dark: Color(red: 0.082, green: 0.208, blue: 0.157)
-    )
-    static let statusReviewedForeground = Color(
-        light: Color(red: 0.122, green: 0.478, blue: 0.298),
-        dark: Color(red: 0.365, green: 0.792, blue: 0.627)
-    )
-
-    static let statusFailedFill = Color(
-        light: Color(red: 0.996, green: 0.953, blue: 0.949),
-        dark: Color(red: 0.180, green: 0.082, blue: 0.078)
-    )
-    static let statusFailedForeground = Color(
-        light: Color(red: 0.706, green: 0.137, blue: 0.094),
-        dark: Color(red: 0.941, green: 0.443, blue: 0.404)
-    )
-
-    static let statusOfflineFill = Color(light: Color(red: 0.941, green: 0.941, blue: 0.953), dark: Color(white: 0.16))
-    static let statusOfflineForeground = Color(light: Color(red: 0.227, green: 0.216, blue: 0.282), dark: Color(white: 0.78))
+    /// Marks in a recording, and nothing else.
+    static let mark = Color(light: 0x0A3FD1, dark: 0x8FB0FF)
+    static let onMark = Color(light: 0xFFFFFF, dark: 0x000000)
+    /// Recording in progress, failures and destructive actions.
+    static let alert = Color(light: 0xC4161C, dark: 0xFF7A73)
+    /// The same red on a filled button, whose ground is inverted.
+    static let recordDot = Color(light: 0xFF7A73, dark: 0xC4161C)
+    static let waiting = Color(light: 0x8A5300, dark: 0xFFB84D)
+    static let reviewed = Color(light: 0x0B6B3A, dark: 0x5FD08F)
 
     enum Spacing {
+        static let tight: CGFloat = 4
         static let small: CGFloat = 8
         static let medium: CGFloat = 12
         static let standard: CGFloat = 16
@@ -124,99 +38,74 @@ enum AppTheme {
     }
 
     enum Radius {
+        /// Buttons, fields and notices. Marks keep square corners; sections have no box at all.
         static let control: CGFloat = 8
-        static let section: CGFloat = 14
-        static let stage: CGFloat = 18
     }
 
-    static let editorialTitle = Font.system(.title2, design: .serif).weight(.semibold)
-    static let editorialGoal = Font.system(.headline, design: .serif).weight(.semibold)
-    static let editorialFeedback = Font.system(.body, design: .serif)
-
-    struct Background: View {
-        var body: some View {
-            AppTheme.workspaceBackground.ignoresSafeArea()
-        }
-    }
-
-    static let accentVibrant = accent
-    static let compactBreakpoint: CGFloat = 1_180
+    /// Smallest comfortable touch target.
+    static let minimumTarget: CGFloat = 44
+    /// Longest comfortable line of reading text.
+    static let readingWidth: CGFloat = 640
+    /// From this width a teacher sees queue, recording and feedback side by side.
+    static let reviewWorkspaceWidth: CGFloat = 1_100
 }
 
-// MARK: - Brand mark
+struct SectionRule: View {
+    var body: some View {
+        Rectangle().fill(AppTheme.line).frame(height: 1).accessibilityHidden(true)
+    }
+}
 
-/// The Resonance signature: a captured phrase that decays into a quiet echo.
-struct ResonanceMark: View {
-    private let levels: [CGFloat] = [0.28, 0.48, 0.78, 1, 0.72, 0.46, 0.26]
+struct PaneDivider: View {
+    var body: some View {
+        Rectangle().fill(AppTheme.line).frame(width: 1).accessibilityHidden(true)
+    }
+}
+
+/// Heading of a section inside a screen.
+struct SectionHeading: View {
+    let title: LocalizedStringKey
+
+    init(_ title: LocalizedStringKey) { self.title = title }
 
     var body: some View {
-        GeometryReader { proxy in
-            let barWidth = proxy.size.width * 0.08
-            let spacing = proxy.size.width * 0.055
-
-            HStack(alignment: .center, spacing: spacing) {
-                ForEach(Array(levels.enumerated()), id: \.offset) { _, level in
-                    Capsule(style: .continuous)
-                        .frame(width: barWidth, height: proxy.size.height * level)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .foregroundStyle(AppTheme.accent)
-        .accessibilityHidden(true)
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(AppTheme.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
-// MARK: - Workspace chrome
-
-struct WorkspaceDivider: View {
-    var body: some View {
-        Rectangle().fill(AppTheme.workspaceBorder).frame(width: 1)
-    }
-}
-
-struct WorkspaceRule: View {
-    var body: some View {
-        Rectangle().fill(AppTheme.workspaceBorder).frame(height: 1)
-    }
-}
-
-struct WorkspaceSectionLabel: View {
-    let title: String
-
-    var body: some View {
-        Text(title.uppercased())
-            .font(.caption2.weight(.semibold))
-            .tracking(1.2)
-            .foregroundStyle(AppTheme.workspaceMuted)
-    }
-}
-
-private struct GroupedSectionModifier: ViewModifier {
+private struct RuledSectionModifier: ViewModifier {
     func body(content: Content) -> some View {
-        content
-            .padding(AppTheme.Spacing.standard)
-            .background(AppTheme.workspaceRaised)
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.section, style: .continuous)
-                    .stroke(AppTheme.workspaceBorder)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.section, style: .continuous))
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.standard) {
+            SectionRule()
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 extension View {
-    func groupedSection() -> some View { modifier(GroupedSectionModifier()) }
-
-    func workspacePanel() -> some View {
-        background(AppTheme.workspacePanel)
-    }
+    /// Separates a section from the one above with a rule instead of a card.
+    func ruledSection() -> some View { modifier(RuledSectionModifier()) }
 }
 
 extension Color {
-    init(light: Color, dark: Color) {
+    init(light: UInt32, dark: UInt32) {
         self.init(uiColor: UIColor { traits in
-            traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
         })
+    }
+}
+
+private extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
     }
 }

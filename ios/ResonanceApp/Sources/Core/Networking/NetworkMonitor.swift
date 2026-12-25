@@ -10,7 +10,9 @@ final class NetworkMonitor: ObservableObject {
     private let monitor = NWPathMonitor()
     private let queue = DispatchQueue(label: "resonance.network-monitor")
 
-    init() {
+    /// Capture builds and tests set `isOnline` themselves.
+    init(followsSystem: Bool = true) {
+        guard followsSystem else { return }
         monitor.pathUpdateHandler = { [weak self] path in
             Task { @MainActor in
                 self?.isOnline = path.status == .satisfied

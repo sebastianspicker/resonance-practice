@@ -1,6 +1,9 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { artifactSessionCleanupAt, queueStorageDeletion } from '../storageDeletion/schedule.js';
-import { bumpEntryVersion } from '../../../entries/application/versionConflict.js';
+import {
+  ARTIFACT_CLEANUP_GRACE_MS,
+  artifactSessionCleanupAt,
+  queueStorageDeletion,
+} from '../storageDeletion/schedule.js';
 import {
   isCandidateArtifactInState,
   lockAndFindArtifact,
@@ -8,8 +11,6 @@ import {
   type LockedArtifact,
 } from './artifactTransaction.js';
 import { resolveCleanupOptions, type CleanupOptions } from './shared.js';
-
-const STAGING_CLEANUP_GRACE_MS = 5 * 60_000;
 
 /**
  * Retire expired presigned-upload slots in bounded batches. The old key is
@@ -80,8 +81,8 @@ async function expireStaleArtifactCandidate(
     },
   });
   // The expired session is kept: a retry with the same operationId rotates it (rotateStagingSession),
-  // and the row is removed with the failed artifact by cascade.
-  await bumpEntryVersion(tx, candidate.entryId);
+  // and the row is removed with the failed artifact by cascade. The entry version stays, because
+  // housekeeping must not conflict with what the student does next.
   return 1;
 }
 
@@ -111,7 +112,7 @@ function latestArtifactCleanupAt(
       const sessionCleanupAt = artifactSessionCleanupAt(session);
       return sessionCleanupAt > latest ? sessionCleanupAt : latest;
     },
-    new Date((artifact.uploadExpiresAt ?? artifact.createdAt).getTime() + STAGING_CLEANUP_GRACE_MS)
+    new Date((artifact.uploadExpiresAt ?? artifact.createdAt).getTime() + ARTIFACT_CLEANUP_GRACE_MS)
   );
 }
 

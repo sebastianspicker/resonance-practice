@@ -34,9 +34,24 @@ export async function queueEntryMediaRelease(
   return artifacts.map((artifact) => artifact.id);
 }
 
-async function findEntryArtifactsForRelease(tx: Prisma.TransactionClient, entryId: string) {
+/** Delete one recording of a locked entry and queue its stored objects. Unknown IDs do nothing. */
+export async function releaseArtifact(
+  tx: Prisma.TransactionClient,
+  entryId: string,
+  artifactId: string
+): Promise<void> {
+  const artifacts = await findEntryArtifactsForRelease(tx, entryId, artifactId);
+  await queueEntryStorageDeletionJobs(tx, entryId, storageDeletionJobsForArtifacts(artifacts));
+  await tx.artifact.deleteMany({ where: { id: artifactId, entryId } });
+}
+
+async function findEntryArtifactsForRelease(
+  tx: Prisma.TransactionClient,
+  entryId: string,
+  artifactId?: string
+) {
   return tx.artifact.findMany({
-    where: { entryId },
+    where: { entryId, ...(artifactId ? { id: artifactId } : {}) },
     select: {
       id: true,
       storageKey: true,

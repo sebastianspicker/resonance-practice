@@ -30,9 +30,11 @@
     "typecheck": "tsc -p tsconfig.json",
     "clean": "rm -rf dist node_modules",
     "start": "node dist/app/index.js",
+    "enrol": "node dist/app/enrol.js",
+    "erase": "node dist/app/erase.js",
     "benchmark:reads": "NODE_ENV=test tsx benchmarks/read-pages.ts",
     "verify:contracts": "node ../scripts/validate-v1-contract.mjs",
-    "lint": "eslint .",
+    "lint": "eslint . && cd .. && server/node_modules/.bin/eslint --config server/eslint.config.js \"scripts/**/*.mjs\"",
     "quality": "npm run lint && npm run quality:dead-code && npm run quality:duplicates",
     "quality:dead-code": "knip --config knip.json --no-progress --treat-config-hints-as-errors",
     "quality:duplicates": "jscpd --config .jscpd.json --no-colors --no-tips src prisma ../ios/ResonanceApp/Sources",
@@ -60,8 +62,6 @@
     "rate-limiter-flexible": "11.2.1"
   },
   "overrides": {
-    "fast-xml-builder": "1.2.0",
-    "fast-xml-parser": "5.7.2",
     "fast-uri@3": "3.1.9",
     "fast-uri@4": "4.2.3",
     "zod@4": "4.6.6",

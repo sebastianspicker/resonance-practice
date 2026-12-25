@@ -52,6 +52,8 @@ enum SyncCommandKind: String, Codable, Sendable {
     case createEntry
     case updateEntry
     case replaceCaptureMarkers
+    case discardArtifact
+    case withdrawVideo
     case submitEntry
     case deleteEntry
     case createFeedback

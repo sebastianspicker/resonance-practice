@@ -15,6 +15,19 @@ a course, and receive structured timestamped feedback. Success means that every
 person can tell what is stored locally, queued, uploaded, submitted, or reviewed
 and can recover safely from poor connectivity or an expired session.
 
+## Who may do what
+
+- Students see only their own entries and change only drafts. They can take a submission back
+  until it has left the device; after that it belongs to the course.
+- Teachers of a course see submitted and reviewed entries, never drafts, and can
+  answer an entry more than once.
+- Only a teacher of the course can delete a submitted or reviewed entry. This
+  removes the recording and all feedback for everyone, and the app asks first.
+- Signing out keeps the entries on the device for the same person. Deleting them
+  is a separate choice that names what was never sent.
+- Courses and memberships are set up by the operator from a CSV file; see
+  [OIDC integration](docs/SSO_BRIDGE.md).
+
 ## Product language
 
 Keep attention on musical work and teaching reflection. Name the task, its
@@ -40,8 +53,8 @@ placeholder emblems, generic templates, and card-per-section layouts.
 Target WCAG 2.2 AA-equivalent native behavior and support VoiceOver, Voice
 Control, Switch Control, Full Keyboard Access, Reduce Motion, Reduce
 Transparency, Increase Contrast, Bold Text, and AX1 through AX5 Dynamic Type.
-The later production-pilot target is German as the primary locale with a
-complete English fallback; `v0.1.0-alpha.1` has English UI only and has not
-completed that accessibility matrix. Core student capture and recovery flows
+The interface is available in German and English and follows the device language.
+German is the primary language of the intended users. The accessibility matrix
+above has not been tested completely. Core student capture and recovery flows
 must be validated on iPhone; the full product must be validated on iPad in
 portrait, landscape, and resizable windows.

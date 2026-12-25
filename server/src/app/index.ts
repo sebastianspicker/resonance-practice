@@ -59,6 +59,11 @@ try {
   await ensureBucket(s3);
   await app.listen({ port: config.port, host: config.host });
   app.log.info(`Server running at ${config.host}:${config.port}`);
+  if (config.authMode === 'prod' && config.trustProxy.length === 0) {
+    app.log.warn(
+      'TRUST_PROXY is empty: behind a reverse proxy, all users would share one rate limit'
+    );
+  }
   storageCleanupTimer = setInterval(() => {
     void maintenance.run();
   }, STORAGE_CLEANUP_INTERVAL_MS);

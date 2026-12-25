@@ -30,7 +30,7 @@ struct RetryPolicy {
         if case SyncError.localFileTemporarilyUnavailable = error {
             return false
         }
-        if error is SyncError {
+        if error is SyncError || error is FileStoreError {
             return true
         }
         if (error as NSError).domain == "SyncLocal", (error as NSError).code == 404 {

@@ -13,7 +13,8 @@ import type { SyncCommand, SyncCommandResult } from './contract.js';
 import { baseResult } from './dispatch.js';
 
 const SYNC_RECEIPT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-const MAX_SYNC_RECEIPTS_PER_USER = 500;
+/** Far above a teacher with several full courses; request rates are limited separately. */
+const MAX_SYNC_RECEIPTS_PER_USER = 5_000;
 const SYNC_RECEIPT_CLEANUP_BATCH = 1_000;
 
 type StoredSyncReceipt = SyncCommandResult & { authorization: CommandReceiptScope };
@@ -59,13 +60,15 @@ export async function persistSyncReceipt(
   authorization: CommandReceiptScope
 ): Promise<void> {
   await admitSyncReceipt(tx, userId);
+  // The entry text is not needed for a replay and must not outlive a deleted entry.
+  const { resource: _resource, ...receipt } = result;
   await tx.syncReceipt.create({
     data: {
       userId,
       operationId: command.operationId,
       kind: command.kind,
       payloadHash: hash,
-      resultJson: { ...result, authorization } as Prisma.InputJsonValue,
+      resultJson: { ...receipt, authorization } as Prisma.InputJsonValue,
     },
   });
 }
@@ -130,13 +133,16 @@ function operationReuseResult(command: SyncCommand): SyncCommandResult {
   };
 }
 
+/**
+ * Identifies what a command does. `baseVersion` is left out: receipts exist only
+ * for applied commands, so a retry built on a newer version is still a replay.
+ */
 export function commandHash(command: SyncCommand): string {
   return createHash('sha256')
     .update(
       stableJson({
         entityId: command.entityId,
         kind: command.kind,
-        baseVersion: command.baseVersion ?? null,
         payload: command.payload,
       })
     )

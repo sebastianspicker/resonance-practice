@@ -14,11 +14,8 @@ struct MarkerDraft: Identifiable, Equatable {
         guard parts.count == 2,
               let minutes = Int(parts[0]), let seconds = Int(parts[1]),
               minutes >= 0, (0..<60).contains(seconds) else { return nil }
+        // Checked before multiplying, because an absurd number of minutes would overflow and crash.
+        guard minutes <= ServerLimits.maxMarkerTimeSeconds / 60 else { return ServerLimits.maxMarkerTimeSeconds + 1 }
         return minutes * 60 + seconds
-    }
-
-    static func formatTime(_ interval: TimeInterval) -> String {
-        let total = max(0, Int(interval.rounded(.down)))
-        return String(format: "%02d:%02d", total / 60, total % 60)
     }
 }

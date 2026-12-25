@@ -17,12 +17,14 @@ extension MainSplitView {
 
   @ViewBuilder var defaultDetailPane: some View {
     if let course = selectedCourse {
-      // Segment 0 is "To review" after the teacher tab order swap.
-      CourseDetailView(course: course, initialTab: 0)
+      // A new course starts with its own list instead of an entry opened in the previous one.
+      NavigationStack { CourseDetailView(course: course) }.id(course.id)
+    } else if courses.isEmpty {
+      noCourses
     } else {
       ContentUnavailableView(
-        "Select a course", systemImage: "music.note.list",
-        description: Text("Choose a course to begin."))
+        "No course selected", systemImage: "music.note.list",
+        description: Text("Choose a course from the list."))
     }
   }
 
@@ -54,7 +56,7 @@ extension MainSplitView {
     switch scenario.screen {
     case .newEntry: screenshotNewEntryPane(for: scenario)
     case .entryDetail: screenshotEntryDetailPane
-    case .practiceReflect, .practiceReview, .practiceQueued, .practiceSubmitted:
+    case .practiceRecord, .practiceReflect, .practiceReview, .practiceQueued, .practiceSubmitted:
       screenshotGuidedPracticePane(for: scenario)
     case .teacherReviewQueue: screenshotReviewQueuePane
     case .submissionDetail: screenshotSubmissionDetailPane
@@ -76,7 +78,7 @@ extension MainSplitView {
 
   @ViewBuilder private var screenshotEntryDetailPane: some View {
     if let entry = screenshotPrimaryEntry {
-      EntryDetailView(entry: entry, showsArtifacts: false)
+      EntryDetailView(entry: entry)
     } else {
       defaultDetailPane
     }
@@ -94,15 +96,23 @@ extension MainSplitView {
 
   @ViewBuilder private var screenshotReviewQueuePane: some View {
     if let course = screenshotCourse {
-      TeacherQueueView(courseId: course.id, presetQueue: screenshotReviewEntries)
+      NavigationStack { TeacherQueueView(courseId: course.id, presetQueue: screenshotReviewEntries) }
     } else {
       defaultDetailPane
     }
   }
 
+  private func screenshotReviewDetail(_ entry: ReviewQueueEntry, prefill: FeedbackPrefill?) -> some View {
+    NavigationStack {
+      ReviewDetailView(
+        entry: entry, layout: .stacked, model: ReviewQueueModel(fixedEntries: [entry]), prefill: prefill,
+        isLive: false)
+    }
+  }
+
   @ViewBuilder private var screenshotSubmissionDetailPane: some View {
     if let entry = screenshotFeedbackEntry {
-      SubmissionDetailView(entry: entry, onFeedbackQueued: {}, loadsRemoteMedia: false)
+      screenshotReviewDetail(entry, prefill: nil)
     } else {
       defaultDetailPane
     }
@@ -110,7 +120,7 @@ extension MainSplitView {
 
   @ViewBuilder private func screenshotFeedbackEditorPane(for scenario: ScreenshotScenario) -> some View {
     if let entry = screenshotFeedbackEntry {
-      FeedbackEditorView(entry: entry, prefill: scenario.feedbackPrefill)
+      screenshotReviewDetail(entry, prefill: scenario.feedbackPrefill)
     } else {
       defaultDetailPane
     }
@@ -118,9 +128,11 @@ extension MainSplitView {
 
   @ViewBuilder private func screenshotQueuedFeedbackPane(for scenario: ScreenshotScenario) -> some View {
     if let course = screenshotCourse {
-      TeacherQueueView(
-        courseId: course.id, presetQueue: screenshotReviewEntries,
-        initiallyQueuedFeedback: scenario.queuedFeedbackEntryIDs)
+      NavigationStack {
+        TeacherQueueView(
+          courseId: course.id, presetQueue: screenshotReviewEntries,
+          initiallyQueuedFeedback: scenario.queuedFeedbackEntryIDs)
+      }
     } else {
       defaultDetailPane
     }
@@ -207,7 +219,9 @@ extension MainSplitView {
           id: $0.id, entryId: $0.entryId, type: $0.type.rawValue,
           durationSeconds: $0.durationSeconds, expectedSizeBytes: nil,
           uploadState: $0.uploadState.rawValue)
-      })
+      },
+      durationSeconds: entry.durationSeconds, tags: entry.tags, status: entry.status.rawValue,
+      updatedAt: entry.updatedAt, version: entry.serverVersion)
   }
 
   func displayName(for studentId: String) -> String {

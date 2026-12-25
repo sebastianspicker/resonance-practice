@@ -51,4 +51,4 @@ fi
 
 echo ""
 echo "Local pilot demo bootstrap complete."
-echo "Next: open the app in Xcode, sign in via dev login, then use Settings > Debug > Load Mock Demo Data."
+echo "Next: open the app in Xcode, sign in via dev login, then use Settings > Debug > Load demo data."

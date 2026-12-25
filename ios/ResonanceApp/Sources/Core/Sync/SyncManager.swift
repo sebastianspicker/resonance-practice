@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import os
 import UIKit
@@ -11,7 +12,6 @@ final class SyncManager: ObservableObject {
     let store: QueueStore
     let retryPolicy: RetryPolicy
     let taskExecutor: TaskExecutor
-    let processItemOverride: (@MainActor (SyncQueueItem, String) async throws -> Void)?
     let verifiedOwner: () throws -> String?
 
     var isProcessingQueue = false
@@ -20,6 +20,14 @@ final class SyncManager: ObservableObject {
     var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     var backgroundTaskGeneration: UUID?
     var processingGeneration = 0
+    /// Off in capture builds, whose fixed content must never reach a server.
+    var startsAutomatically = true
+    /// How long related triggers are collected before a pass starts.
+    let triggerDelay: Duration
+    var scheduledPass: Task<Void, Never>?
+    /// Set while the session cannot be renewed, so that passes the app starts itself do not hammer the server.
+    var pausedUntil: Date?
+    var connectivitySubscription: AnyCancellable?
 
     @Published var lastSyncedAt: Date?
     @Published var pendingQueueCount: Int = 0
@@ -29,7 +37,7 @@ final class SyncManager: ObservableObject {
     init(
         composition: SyncManagerComposition,
         verifiedOwner: @escaping () throws -> String?,
-        processItemOverride: (@MainActor (SyncQueueItem, String) async throws -> Void)?
+        triggerDelay: Duration
     ) {
         self.authManager = composition.authManager
         self.apiClient = composition.apiClient
@@ -37,8 +45,9 @@ final class SyncManager: ObservableObject {
         self.store = composition.store
         self.retryPolicy = composition.retryPolicy
         self.taskExecutor = composition.taskExecutor
-        self.processItemOverride = processItemOverride
         self.verifiedOwner = verifiedOwner
+        self.triggerDelay = triggerDelay
         updateQueueMetrics()
+        observeConnectivity()
     }
 }

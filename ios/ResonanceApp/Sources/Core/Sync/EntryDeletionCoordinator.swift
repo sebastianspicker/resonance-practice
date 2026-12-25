@@ -16,9 +16,9 @@ enum EntryDeletionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidDeletePayload:
-            return "Unable to create the remote deletion request."
+            return String(localized: "The entry could not be deleted. Try again.")
         case .missingOwner:
-            return "Sign in again before deleting an entry that exists on the server."
+            return String(localized: "Sign in again to delete this entry.")
         }
     }
 }
@@ -46,7 +46,14 @@ enum EntryDeletionCoordinator {
         let queueItems = try modelContext.fetch(FetchDescriptor<SyncQueueItem>())
         // Preserve the version at deletion time because the local entry is
         // removed before its durable command is processed.
-        let remoteDelete = try entry.serverVersion.map { baseVersion in
+        // A creation that was sent may exist on the server although its answer never arrived. A new row
+        // has version 1, and deleting an entry that is not there counts as done.
+        let mayExistRemotely = queueItems.contains {
+            $0.taskType == .createEntry && $0.sentCommandJSON != nil
+                && referencesDeletedData($0, entryId: entryId, artifactIds: artifactIds)
+        }
+        let remoteVersion = entry.serverVersion ?? (mayExistRemotely ? 1 : nil)
+        let remoteDelete = try remoteVersion.map { baseVersion in
             guard let ownerId, !ownerId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw EntryDeletionError.missingOwner
             }
@@ -58,7 +65,12 @@ enum EntryDeletionCoordinator {
         var encounteredPaths = Set<String>()
         let mediaPaths = entry.artifacts.map(\.localPath) + additionalOwnedMediaPaths
         for path in mediaPaths where !path.isEmpty && encounteredPaths.insert(path).inserted {
-            try removeArtifactFile(path)
+            do {
+                try removeArtifactFile(path)
+            } catch FileStoreError.pathOutsideMediaDirectory {
+                // A path from an earlier installation. Its file is gone, and nothing outside is touched.
+                continue
+            }
         }
 
         for item in queueItems {

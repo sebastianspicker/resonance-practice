@@ -17,12 +17,25 @@ extension APIClient {
       displayName: user.displayName, globalRole: user.globalRole)
   }
 
+  /// If the answer gets lost, the server accepts the used token once more within 30 seconds. So this
+  /// gives up early and asks again at once, instead of leaving it to the next pass.
   func refreshTokens(refreshToken: String) async throws -> (
+    accessToken: String, refreshToken: String
+  ) {
+    do {
+      return try await requestTokens(refreshToken: refreshToken)
+    } catch let error as URLError where error.code == .timedOut || error.code == .networkConnectionLost {
+      try Task.checkCancellation()
+      return try await requestTokens(refreshToken: refreshToken)
+    }
+  }
+
+  private func requestTokens(refreshToken: String) async throws -> (
     accessToken: String, refreshToken: String
   ) {
     let url = ServiceConfiguration.apiBaseURL.appendingPathComponent("auth/refresh")
     let response: TokenResponse = try await send(
-      url: url, method: "POST", body: ["refreshToken": refreshToken], accessToken: nil)
+      url: url, method: "POST", body: ["refreshToken": refreshToken], accessToken: nil, timeout: 10)
     return (response.accessToken, response.refreshToken)
   }
 

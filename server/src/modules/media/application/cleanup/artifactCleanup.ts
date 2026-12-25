@@ -2,7 +2,6 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import { ErrorCodes } from '../../../../platform/http/errorCodes.js';
 import { ApiError } from '../../../../platform/http/errors.js';
 import { isS3NotFoundError } from '../../../../platform/storage/s3.js';
-import { bumpEntryVersion } from '../../../entries/application/versionConflict.js';
 import {
   isCandidateArtifactInState,
   lockAndFindArtifact,
@@ -35,7 +34,11 @@ export async function cleanupCompletedArtifactSessions(
 ): Promise<number> {
   const { now, limit } = resolveCleanupOptions(options);
   const sessions = await prisma.artifactUploadSession.findMany({
-    where: { completedAt: { lte: new Date(now.getTime() - COMPLETED_SESSION_RETENTION_MS) } },
+    where: {
+      completedAt: { lte: new Date(now.getTime() - COMPLETED_SESSION_RETENTION_MS) },
+      // A device that was offline may still retry the upload of a draft.
+      artifact: { entry: { status: { not: 'draft' } } },
+    },
     select: { id: true },
     orderBy: { completedAt: 'asc' },
     take: limit,
@@ -94,7 +97,6 @@ async function cleanupFailedArtifactCandidate(
   if (!isRetainedFailedArtifact(artifact, candidate, failedBefore)) return 0;
 
   await tx.artifact.delete({ where: { id: artifact.id } });
-  await bumpEntryVersion(tx, candidate.entryId);
   return 1;
 }
 

@@ -21,6 +21,8 @@ struct ArtifactSessionRequest {
     let sizeBytes: Int
     /// Standard padded Base64 SHA-256 of the managed local media bytes.
     let checksumSha256: String
+    /// When everyone in this video agreed to it. Nil for audio.
+    let consentConfirmedAt: Date?
     let baseVersion: Int
 }
 

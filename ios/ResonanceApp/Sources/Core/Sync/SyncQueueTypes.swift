@@ -18,6 +18,8 @@ enum SyncTaskType: String, Codable, Sendable {
     case syncArtifact
     case syncCaptureProfile
     case syncCaptureMarkers
+    case discardArtifact
+    case withdrawVideo
 }
 
 /// Errors that can occur during sync operations.

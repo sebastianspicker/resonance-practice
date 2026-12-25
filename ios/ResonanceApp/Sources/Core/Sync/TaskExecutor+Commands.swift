@@ -6,7 +6,7 @@ extension TaskExecutor {
     /// require a separate media upload session. Artifact uploads deliberately
     /// stay outside this batch because their presigned PUT has different retry
     /// and completion semantics.
-    func command(for item: SyncQueueItem) throws -> SyncCommand? {
+    private func command(for item: SyncQueueItem) throws -> SyncCommand? {
         let (taskType, payload) = try taskTypeAndPayload(for: item)
 
         switch taskType {
@@ -17,19 +17,26 @@ extension TaskExecutor {
         case .submitEntry: return try submitEntryCommand(item: item, payload: payload)
         case .deleteEntry: return try deleteEntryCommand(item: item, payload: payload)
         case .postFeedback: return try feedbackCommand(item: item, payload: payload)
+        case .discardArtifact: return try removalCommand(.discardArtifact, item: item, payload: payload)
+        case .withdrawVideo: return try removalCommand(.withdrawVideo, item: item, payload: payload)
         }
     }
 
+    /// Builds the command once and repeats it unchanged on every retry. The caller saves.
+    func durableCommand(for item: SyncQueueItem) throws -> SyncCommand? {
+        if let stored = item.sentCommandJSON?.data(using: .utf8),
+           let command = try? JSONDecoder().decode(SyncCommand.self, from: stored) {
+            return command
+        }
+        guard let command = try command(for: item) else { return nil }
+        item.sentCommandJSON = String(data: try JSONEncoder().encode(command), encoding: .utf8)
+        return command
+    }
+
     func taskTypeAndPayload(for item: SyncQueueItem) throws -> (SyncTaskType, OutboxPayload) {
-        guard let taskType = item.taskType else {
-            throw SyncError.unknownTaskType("Unknown sync task type: \(item.type)")
-        }
-        let decoded = try OutboxEnvelope.decode(payloadJSON: item.payloadJSON, taskType: taskType)
-        if decoded.migrated {
-            item.payloadJSON = try decoded.envelope.encodedJSON()
-            store.save()
-        }
-        return (taskType, decoded.envelope.payload)
+        let work = try item.decodedWork()
+        if work.wasMigrated { store.save() }
+        return (work.type, work.payload)
     }
 
     private func createEntryCommand(item: SyncQueueItem, payload: OutboxPayload) throws -> SyncCommand {
@@ -62,6 +69,14 @@ extension TaskExecutor {
 
     private func submitEntryCommand(item: SyncQueueItem, payload: OutboxPayload) throws -> SyncCommand {
         let entry = try entry(forPayload: payload)
+        // The server cannot know about a recording that never reached it and would accept the rest.
+        guard entry.artifacts.allSatisfy({ $0.uploadState == .uploaded }) else {
+            throw SyncError.commandRejected(SyncErrorCode.recordingNotUploaded)
+        }
+        // Submitting locks the entry, and the teachers would read an older text.
+        guard !store.hasFailedChange(entryID: entry.id) else {
+            throw SyncError.commandRejected(SyncErrorCode.changeNotSent)
+        }
         return makeCommand(item: item, entityID: entry.id, kind: .submitEntry, baseVersion: try baseVersion(for: entry))
     }
 
@@ -93,6 +108,18 @@ extension TaskExecutor {
         )
     }
 
+    private func removalCommand(
+        _ kind: SyncCommandKind, item: SyncQueueItem, payload: OutboxPayload
+    ) throws -> SyncCommand {
+        guard case let .discard(discard) = payload else {
+            throw SyncError.payloadParseError("Discard payload is incompatible with its task")
+        }
+        return makeCommand(
+            item: item, entityID: discard.entryId, kind: kind,
+            payload: .object(["artifactId": .string(discard.artifactId)])
+        )
+    }
+
     func entry(forPayload payload: OutboxPayload) throws -> LocalPracticeEntry {
         try store.fetchEntry(id: requiredEntryID(payload))
     }
@@ -105,13 +132,9 @@ extension TaskExecutor {
         let feedback = try store.fetchFirst(
             FetchDescriptor<LocalFeedback>(predicate: #Predicate { $0.id == feedbackID })
         )
-        let entry = try entryForFeedback(feedback)
-        return SyncCommand(
-            operationId: item.id,
-            entityId: feedback.id,
-            kind: .createFeedback,
-            baseVersion: try baseVersion(for: entry),
-            payload: feedbackPayload(feedback)
+        // Teachers hold no local copy of the entry, and new feedback cannot conflict with anything.
+        return makeCommand(
+            item: item, entityID: feedback.id, kind: .createFeedback, payload: feedbackPayload(feedback)
         )
     }
 
@@ -120,8 +143,9 @@ extension TaskExecutor {
         return try store.entityID(for: payload)
     }
 
-    /// Applies an outcome only when it belongs to the local operation that requested it.
-    func apply(_ result: SyncCommandResult, for item: SyncQueueItem) throws {
+    /// Applies an outcome only when it belongs to the local operation that requested it. The caller
+    /// saves, together with the removal of the queue item.
+    func apply(_ result: SyncCommandResult, for item: SyncQueueItem) throws -> CommandOutcome {
         guard result.operationId == item.id else {
             throw SyncError.payloadParseError("Command response did not match local operation \(item.id)")
         }
@@ -130,20 +154,48 @@ extension TaskExecutor {
             if let resource = result.resource {
                 apply(resource, currentVersion: result.currentVersion)
             } else if let entry = try? store.fetchEntry(id: result.entityId) {
-                entry.serverVersion = result.currentVersion ?? entry.serverVersion
+                entry.adoptServerVersion(result.currentVersion)
+                if entry.remoteUpdatedAt == nil { entry.remoteUpdatedAt = Date() }
                 if result.kind == .submitEntry { entry.status = .submitted }
-                store.save()
             }
+            return .finished
         case .conflict:
+            // The server keeps no receipt for a refusal, so the next attempt may carry new content.
+            item.sentCommandJSON = nil
+            // The student already confirmed the deletion; a draft that moved on meanwhile still goes.
+            if result.kind == .deleteEntry, let version = result.currentVersion,
+               result.resource?.status == EntryStatus.draft.rawValue {
+                return .sendAgain(.deletion(.init(entryId: result.entityId, baseVersion: version)))
+            }
             let localEntityID = (try? commandEntityID(for: item)) ?? result.entityId
             throw SyncError.serverConflict(
                 entityId: result.resource?.id ?? localEntityID,
                 currentVersion: result.currentVersion
             )
         case .rejected:
-            throw SyncError.commandRejected(result.code ?? result.message ?? "Command rejected")
+            item.sentCommandJSON = nil
+            return try outcomeOfRejection(result, for: item)
         case .retryable:
-            throw SyncError.commandRetryable(result.code ?? result.message ?? "Command retryable")
+            throw SyncError.commandRetryable(result.code ?? SyncErrorCode.unknown)
+        }
+    }
+
+    /// Some refusals say that the wanted state already exists.
+    private func outcomeOfRejection(_ result: SyncCommandResult, for item: SyncQueueItem) throws -> CommandOutcome {
+        switch (result.kind, result.code) {
+        case (.deleteEntry, "ENTRY_NOT_FOUND"), (.discardArtifact, "ENTRY_NOT_FOUND"),
+             (.withdrawVideo, "ENTRY_NOT_FOUND"):
+            return .finished
+        case (.submitEntry, "ENTRY_LOCKED"):
+            if let entry = try? store.fetchEntry(id: result.entityId), entry.status == .draft {
+                entry.status = .submitted
+            }
+            return .finished
+        case (_, "OPERATION_REUSED"):
+            // Left behind by app versions that changed a command between two attempts.
+            return .sendAgain(try taskTypeAndPayload(for: item).1)
+        default:
+            throw SyncError.commandRejected(result.code ?? SyncErrorCode.unknown)
         }
     }
 
@@ -189,7 +241,7 @@ extension TaskExecutor {
     }
 
     private func feedbackPayload(_ feedback: LocalFeedback) -> JSONValue {
-        .object([
+        var values: [String: JSONValue] = [
             "targetType": .string(feedback.targetType),
             "targetId": .string(feedback.targetId),
             "status": .string(feedback.status.rawValue),
@@ -197,21 +249,15 @@ extension TaskExecutor {
             "markers": .array(feedback.chronologicallyOrderedMarkers.map {
                 .object(["id": .string($0.id), "timeSeconds": .integer($0.timeSeconds), "text": .string($0.text)])
             })
-        ])
-    }
-
-    private func entryForFeedback(_ feedback: LocalFeedback) throws -> LocalPracticeEntry {
-        if feedback.targetType == "entry" { return try store.fetchEntry(id: feedback.targetId) }
-
-        let artifact = try store.fetchArtifact(id: feedback.targetId)
-        return try store.fetchEntry(id: artifact.entryId)
+        ]
+        if let entryId = feedback.entryId { values["entryId"] = .string(entryId) }
+        return .object(values)
     }
 
     private func apply(_ response: EntryResponse, currentVersion: Int?) {
         guard let entry = try? store.fetchEntry(id: response.id) else { return }
         entry.status = EntryStatus(rawValue: response.status) ?? entry.status
-        entry.serverVersion = currentVersion ?? response.version ?? entry.serverVersion
+        entry.adoptServerVersion(currentVersion ?? response.version)
         entry.remoteUpdatedAt = response.updatedAt ?? response.createdAt ?? Date()
-        store.save()
     }
 }

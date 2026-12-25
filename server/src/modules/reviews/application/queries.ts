@@ -70,14 +70,15 @@ export async function readEntryFeedback(
     cursor,
     limit,
     MAX_NESTED_ROWS_PER_FETCH,
-    async (batchCursor, take) => {
-      const anchor = batchCursor
-        ? await prisma.feedback.findFirst({
-            where: { id: batchCursor, entryId },
-            select: { id: true, createdAt: true },
-          })
-        : null;
-      if (batchCursor && !anchor) {
+    async (after: string | { id: string; createdAt: Date } | undefined, take: number) => {
+      const anchor =
+        typeof after === 'string'
+          ? await prisma.feedback.findFirst({
+              where: { id: after, entryId },
+              select: { id: true, createdAt: true },
+            })
+          : after;
+      if (after && !anchor) {
         throw new ApiError(400, ErrorCodes.VALIDATION_ERROR, 'Invalid cursor');
       }
       return prisma.feedback.findMany({
@@ -93,7 +94,7 @@ export async function readEntryFeedback(
             : {}),
         },
         include: {
-          markers: true,
+          markers: { orderBy: [{ timeSeconds: 'asc' }, { id: 'asc' }] },
           teacher: { select: { displayName: true } },
         },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],

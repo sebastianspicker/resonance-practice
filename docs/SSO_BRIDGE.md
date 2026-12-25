@@ -25,9 +25,9 @@ exactly equal `APP_AUTH_REDIRECT_URI`.
 
 ## Required production configuration
 
-Set `AUTH_MODE=prod`, an explicit `HOST`, exact `CORS_ORIGINS`,
-`OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and
-`OIDC_REDIRECT_URI`, alongside the PostgreSQL, JWT, and S3 settings. Use an exact
+Set `AUTH_MODE=prod`, an explicit `HOST`, `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and
+`OIDC_REDIRECT_URI`, alongside the PostgreSQL, JWT, and S3 settings. Set
+`CORS_ORIGINS` only if a browser client calls the API; the app does not need it. Use an exact
 callback, HTTPS outside loopback validation, and an operator-managed secret
 store.
 
@@ -44,7 +44,32 @@ The migration is additive: it adds external identity records and OIDC
 attempt-binding fields without replacing existing internal user IDs.
 
 The configured role claim maps exactly to the configured teacher value; every
-other value maps to student. Course membership still controls course access.
+other value maps to student. This global role is informational: what a person may
+do in a course depends only on their course membership.
+
+## Enrolment
+
+People can sign in without a course and then see an empty list. Enrol them from a
+CSV file, before or after their first sign-in:
+
+```csv
+issuer,subject,displayName,courseId,courseTitle,role
+https://login.example.edu,ab12345,Lea Weber,PIANO_1,Piano 1,student
+```
+
+`issuer` and `subject` must match the `iss` and `sub` claims of the identity
+provider; `role` is `student` or `teacher`.
+
+```bash
+cd server
+npm run build
+npm run enrol -- roster.csv
+npm run enrol -- roster.csv --apply
+```
+
+The first call only checks the file. `--apply` needs `DATABASE_URL` in the
+environment. It adds people, courses, and memberships and updates course titles
+and course roles. It never removes anyone, and running it twice changes nothing.
 
 ## Validation
 

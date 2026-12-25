@@ -10,10 +10,12 @@ type ArtifactSessionIdentityInput = {
   durationSeconds: number;
   sizeBytes: number;
   checksumSha256: string;
-  baseVersion: number;
 };
 
-/** Bind an operation ID to the canonical fields that define one upload request. */
+/**
+ * Bind an operation ID to the content of one upload request. The entry version and the consent are
+ * left out: a retry may name a newer version, and older app versions sent no consent with a video.
+ */
 export function artifactSessionPayloadHash(value: ArtifactSessionIdentityInput) {
   return createHash('sha256')
     .update(
@@ -24,7 +26,6 @@ export function artifactSessionPayloadHash(value: ArtifactSessionIdentityInput) 
         durationSeconds: value.durationSeconds,
         sizeBytes: value.sizeBytes,
         checksumSha256: value.checksumSha256,
-        baseVersion: value.baseVersion,
       })
     )
     .digest('hex');

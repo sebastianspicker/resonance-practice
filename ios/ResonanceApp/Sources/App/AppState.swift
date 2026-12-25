@@ -23,6 +23,10 @@ final class AppState: ObservableObject {
             networkMonitor: network,
             verifiedOwner: ownerStore.read
         )
+#if RESONANCE_SCREENSHOTS
+        // Capture builds show prepared states, which a running queue would change.
+        sync.startsAutomatically = ScreenshotScenario.current == nil
+#endif
         self.apiClient = client
         self.authManager = auth
         self.syncManager = sync
@@ -42,6 +46,15 @@ final class AppState: ObservableObject {
     /// Cancels sync and erases the prior owner's local records before establishing a new owner.
     func replaceLocalProfile(with userId: String) async throws {
         try await localProfileLifecycle.replace(with: userId)
+    }
+
+    /// Ends the session. Entries and unsent work wait on this device for the same person.
+    func signOutKeepingLocalData() async {
+        do {
+            try await localProfileLifecycle.signOutKeepingLocalData()
+        } catch {
+            errorReporter.report(error)
+        }
     }
 
     /// Performs the destructive sign-out path after in-flight sync work has been quiesced.

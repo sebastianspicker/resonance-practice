@@ -1,9 +1,11 @@
 /** Minimal development seed for the baseline application identities. */
 import { PrismaClient } from '@prisma/client';
+import { assertDevelopmentDatabaseUrl } from '../../scripts/assert-database-target.mjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertDevelopmentDatabaseUrl(process.env.DATABASE_URL, 'development seed');
   const studentId = 'user-student-1';
   const teacherId = 'user-teacher-1';
 
@@ -63,7 +65,7 @@ async function main() {
       durationSeconds: 90,
       tags: ['Chopin', 'legato'],
       notes: 'Focus on left-hand balance',
-      status: 'submitted',
+      status: 'draft',
     },
   });
 }

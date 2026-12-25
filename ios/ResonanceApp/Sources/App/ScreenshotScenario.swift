@@ -22,6 +22,8 @@ enum ScreenshotScreen: String {
     case feedbackEditor = "feedback-editor"
     case feedbackQueued = "feedback-queued"
     case reviewedFeedback = "reviewed-feedback"
+    /// Asks for the microphone at once; the capture script refuses it to show the message.
+    case practiceRecord = "practice-record"
     case practiceReflect = "practice-reflect"
     case practiceReview = "practice-review"
     case practiceQueued = "practice-queued"
@@ -43,7 +45,7 @@ struct ScreenshotScenario {
 
     var selectedEntryID: String? {
         switch screen {
-        case .entryDetail:
+        case .entryDetail, .practiceRecord:
             return "demo_entry_lea_draft_1"
         case .practiceReflect, .practiceReview, .practiceQueued, .practiceSubmitted:
             return "demo_entry_lea_guided_practice"
@@ -67,8 +69,7 @@ struct ScreenshotScenario {
     private static let walkthroughEntry = NewEntryPrefill(
         goalText: "Shape the opening phrase with an even legato line",
         durationMinutes: "25",
-        tags: "chopin, legato, phrasing",
-        notes: "Keep the left hand quiet and compare takes at 72 bpm."
+        tags: "chopin, legato, phrasing"
     )
 
     private static let walkthroughFeedback = FeedbackPrefill(
@@ -94,7 +95,11 @@ struct ScreenshotScenario {
     }
 
     var guidedPracticeInitialSection: String? {
-        screen == .practiceReview ? "guided-check" : nil
+        switch screen {
+        case .practiceRecord: "guided-record"
+        case .practiceReview: "guided-check"
+        default: nil
+        }
     }
 
     var needsOfflineGuidedPracticeState: Bool {

@@ -8,12 +8,13 @@ import { ApiError } from '../../../platform/http/errors.js';
 
 const BOX_HEADER_BYTES = 8;
 const EXTENDED_BOX_HEADER_BYTES = 16;
-const MAX_TOP_LEVEL_BOXES = 64;
+// A video that is written in sections has two boxes for each minute.
+const MAX_TOP_LEVEL_BOXES = 256;
 const MAX_BOX_DEPTH = 8;
 const MAX_FTYP_BYTES = 4096;
 // Long lesson recordings can carry substantial sample-table metadata. Keep
 // validation bounded without rejecting ordinary multi-minute captures.
-const MAX_MOOV_BYTES = 2 * 1024 * 1024;
+const MAX_MOOV_BYTES = 8 * 1024 * 1024;
 const MAX_METADATA_BYTES = MAX_FTYP_BYTES + MAX_MOOV_BYTES;
 const RANGE_WINDOW_BYTES = 64 * 1024;
 const MAX_RANGE_CACHE_BYTES = MAX_METADATA_BYTES + RANGE_WINDOW_BYTES;

@@ -1,319 +1,274 @@
+import SwiftData
 import SwiftUI
 
-// Runs consent-gated teaching-lesson capture and returns its video, profile, markers, and duration.
+// Films one teaching lesson: consent and framing, then marks while it runs, then use it or film again.
 
-/// Requires an explicit consent-and-placement check before enabling lesson recording.
 struct TeachingLessonCameraView: View {
-    let entryId: String
+    let entry: LocalPracticeEntry
     let onComplete: (TeachingLessonCaptureResult) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var syncManager: SyncManager
     @StateObject private var camera = LessonCameraController()
-    @State private var selectedProfile: CaptureProfile
+    @State private var profile: CaptureProfile
     @State private var markers: [CaptureMarkerDraft] = []
-    @State private var showSafeFrame = true
-    @State private var showMovementCorridor = true
-    @State private var showSubjectZones = true
-    @State private var showNoConsentZone = true
-    @State private var showStaticContours = true
-    @State private var consentAndPlacementChecked = false
-    @State private var usedVideo = false
-    @State private var showDiscardConfirmation = false
-
-    private let quickMarkerKinds: [CaptureMarkerKind] = [
-        .phaseSetup,
-        .phaseModeling,
-        .phaseGuidedPractice,
-        .phaseStudentWork,
-        .phaseFeedback,
-        .phaseReflection,
-        .momentQuestion,
-        .momentMusicalModel,
-        .momentStudentResponse,
-        .momentTransition,
-        .privacyNote
-    ]
+    @State private var showsGuide = true
+    /// Asked again for every take, because different people may be in the room.
+    @State private var everyoneAgrees = false
+    /// The video was used or deleted by the person.
+    @State private var isDecided = false
+    @State private var confirmsClosing = false
+    @State private var confirmsReplacing = false
 
     init(
-        entryId: String,
-        initialProfile: CaptureProfile? = nil,
+        entry: LocalPracticeEntry,
         onComplete: @escaping (TeachingLessonCaptureResult) -> Void
     ) {
-        self.entryId = entryId
+        self.entry = entry
         self.onComplete = onComplete
-        _selectedProfile = State(initialValue: initialProfile ?? .teacherLearner)
+        _profile = State(initialValue: entry.captureProfile ?? .teacherLearner)
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            topBar
             ZStack {
-                Color.black.ignoresSafeArea()
-
-                CameraPreview(session: camera.session)
-                    .ignoresSafeArea()
-
-                CaptureOverlayView(
-                    profile: selectedProfile,
-                    showSafeFrame: showSafeFrame,
-                    showMovementCorridor: showMovementCorridor,
-                    showSubjectZones: showSubjectZones,
-                    showNoConsentZone: showNoConsentZone,
-                    showStaticContours: showStaticContours
-                )
-                .allowsHitTesting(false)
-                .ignoresSafeArea()
-
-                if !camera.isSessionReady {
-                    cameraUnavailableView
-                }
-
-                VStack(spacing: 0) {
-                    topControls
-                    Spacer()
-                    bottomControls
-                }
-                .padding(AppTheme.Spacing.standard)
+                Color.black
+                CameraPreview(camera: camera).accessibilityHidden(true)
+                if showsGuide, camera.take == .idle, camera.isSessionReady { FramingGuide(profile: profile) }
             }
-            .navigationTitle("Film Lesson")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
-                        if camera.lastRecordingURL != nil && !camera.isRecording {
-                            showDiscardConfirmation = true
-                        } else {
-                            dismiss()
-                        }
-                    }
-                    .foregroundStyle(.white)
-                }
+            .overlay(alignment: .top) { messages }
+            controls
+        }
+        .foregroundStyle(AppTheme.ink)
+        .background(AppTheme.paper.ignoresSafeArea())
+        .tint(AppTheme.ink)
+        // The surroundings stay dark, so that the picture can be judged.
+        .environment(\.colorScheme, .dark)
+        .statusBarHidden()
+        .task { await camera.prepare() }
+        // The controls and the picture share one screen, which the largest sizes would leave no room for.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .onDisappear(perform: leave)
+        .onChange(of: camera.remainingSeconds) { previous, current in
+            for limit in [120, 30] where previous > limit && current <= limit && camera.take == .recording {
+                AccessibilityNotification.Announcement(remainingText).post()
             }
-            .task {
-                await camera.prepare()
-            }
-            .interactiveDismissDisabled(camera.isRecording || (camera.lastRecordingURL != nil && !usedVideo))
-            .confirmationDialog("Discard this video?", isPresented: $showDiscardConfirmation) {
-                Button("Discard video", role: .destructive) { dismiss() }
-                Button("Keep filming", role: .cancel) {}
-            }
-            .onDisappear {
-                // Stops a running take and deletes it once finished; an unused finished take is deleted too.
-                if !usedVideo { camera.discardTake() }
-                camera.stopSession()
-            }
+        }
+        .confirmationDialog(closingQuestion, isPresented: $confirmsClosing, titleVisibility: .visible) {
+            if case .finished = camera.take { Button("Use video", action: useVideo) }
+            Button("Delete video", role: .destructive, action: deleteVideo)
+            Button(camera.take == .recording ? "Keep filming" : "Cancel", role: .cancel) {}
         }
     }
 
-    // MARK: - Top chrome (Atelier)
+    // MARK: - Bars
 
-    private var topControls: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.small) {
+    private var topBar: some View {
+        HStack(spacing: AppTheme.Spacing.standard) {
+            Button {
+                if camera.take.hasUnsavedVideo { confirmsClosing = true } else { dismiss() }
+            } label: {
+                Text("Close").touchTarget()
+            }
+            Spacer(minLength: 0)
+            if camera.take == .recording || camera.take == .finishing {
+                Label { Text(verbatim: PlaybackTime.text(camera.elapsedSeconds)) } icon: { Image(systemName: "circle.fill") }
+                    .font(.title3.weight(.bold).monospacedDigit())
+                    .foregroundStyle(AppTheme.alert)
+                    .accessibilityLabel("Filming")
+                    .accessibilityValue(Text(verbatim: PlaybackTime.text(camera.elapsedSeconds)))
+            }
+            Spacer(minLength: 0)
+            Button { showsGuide.toggle() } label: {
+                Text(showsGuide ? "Hide guide" : "Show guide").touchTarget()
+            }
+                .opacity(camera.take == .idle ? 1 : 0)
+                .disabled(camera.take != .idle)
+        }
+        .padding(.horizontal, AppTheme.Spacing.standard)
+    }
+
+    @ViewBuilder private var messages: some View {
+        VStack(spacing: AppTheme.Spacing.small) {
+            if let problem = camera.problem {
+                Notice(.problem, title: problem) {
+                    if camera.needsPermission, let settings = URL(string: UIApplication.openSettingsURLString) {
+                        Button("Open Settings") { openURL(settings) }.buttonStyle(.secondaryCompact)
+                    }
+                }
+            }
+            if let notice = camera.notice { Notice(.information, title: notice) }
+            if !camera.hasMicrophone, camera.take == .idle {
+                Notice(.waiting, title: String(localized: "The microphone is off. This video will have no sound."))
+            }
+        }
+        .background(AppTheme.paper)
+        .padding(AppTheme.Spacing.standard)
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.medium) {
+            switch camera.take {
+            case .idle: preparation
+            case .recording, .finishing: filming
+            case let .finished(url, seconds): result(url, seconds: seconds)
+            }
+        }
+        .frame(maxWidth: AppTheme.readingWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
+        .padding(AppTheme.Spacing.standard)
+    }
+
+    // MARK: - Before
+
+    @ViewBuilder private var preparation: some View {
+        Toggle(isOn: $everyoneAgrees) {
+            Text("Everyone who can be seen or heard agrees. For minors, a parent or guardian has agreed.")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .tint(AppTheme.reviewed)
+        Picker("Camera view", selection: $profile) {
+            ForEach(CaptureProfile.allCases) { Text(verbatim: $0.label).tag($0) }
+        }
+        .pickerStyle(.menu)
+        Button(action: startFilming) {
+            Label { Text("Start filming") } icon: {
+                Image(systemName: "circle.fill").foregroundStyle(AppTheme.recordDot)
+            }
+        }
+        .buttonStyle(.primaryAction)
+        .disabled(!camera.isSessionReady || camera.problem != nil || !everyoneAgrees)
+        .accessibilityHint(everyoneAgrees ? Text("Films until you stop") : Text("Confirm first that everyone agrees"))
+        FootNote("One video can be about \(RecordingBudget.expectedMinutes) minutes long.")
+    }
+
+    // MARK: - While filming
+
+    @ViewBuilder private var filming: some View {
+        HStack(alignment: .firstTextBaseline) {
+            if let last = lastMark {
+                Text("Mark \(last.letter) at \(PlaybackTime.text(last.timeSeconds)): \(last.note)")
+            } else {
+                Text("Tap a word to set a mark at this moment.")
+            }
+            Spacer(minLength: AppTheme.Spacing.small)
+            Text(verbatim: remainingText)
+                .foregroundStyle(camera.remainingSeconds <= 120 ? AppTheme.waiting : AppTheme.soft)
+        }
+        .font(.footnote.weight(.semibold))
+        ScrollView(.horizontal) {
             HStack(spacing: AppTheme.Spacing.small) {
-                Spacer(minLength: 0)
-                consentChip
-                Spacer(minLength: 0)
-                profileMenuChip
-                recordingTimerChip
-            }
-
-            HStack(spacing: AppTheme.Spacing.small) {
-                overlayToggle("Safe", isOn: $showSafeFrame)
-                overlayToggle("Path", isOn: $showMovementCorridor)
-                overlayToggle("Zones", isOn: $showSubjectZones)
-                overlayToggle("Privacy", isOn: $showNoConsentZone)
-                overlayToggle("Contours", isOn: $showStaticContours)
-                Spacer(minLength: 0)
-                AudioLevelMeter(level: camera.audioLevel)
-                    .frame(width: 72, height: 8)
-                    .accessibilityLabel("Audio level")
-            }
-
-            if let notice = camera.noticeMessage {
-                Text(notice)
-                    .foregroundStyle(.yellow)
-            }
-        }
-        .font(.caption)
-        .padding(AppTheme.Spacing.medium)
-        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous))
-        .foregroundStyle(.white)
-    }
-
-    /// Filled accent chip when consent is checked; outline chip toggles consent when unchecked.
-    private var consentChip: some View {
-        Button {
-            consentAndPlacementChecked.toggle()
-        } label: {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(consentAndPlacementChecked ? Color.white : AppTheme.accent)
-                    .frame(width: 6, height: 6)
-                Text("Private course review")
-                    .font(.caption.weight(.semibold))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background {
-                if consentAndPlacementChecked {
-                    Capsule(style: .continuous)
-                        .fill(AppTheme.accent.opacity(0.92))
-                } else {
-                    Capsule(style: .continuous)
-                        .strokeBorder(AppTheme.accent.opacity(0.75), lineWidth: 1)
+                ForEach(CaptureMarkerKind.allCases) { kind in
+                    Button { addMarker(kind) } label: { Text(verbatim: kind.label) }
+                        .buttonStyle(.secondaryCompact)
                 }
             }
-            .foregroundStyle(consentAndPlacementChecked ? Color.white : AppTheme.accent)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Private course review consent")
-        .accessibilityValue(consentAndPlacementChecked ? "Checked" : "Not checked")
-        .accessibilityHint("Confirms consent, landscape placement, and no-consent zone before recording")
+        .scrollIndicators(.hidden)
+        .disabled(camera.take != .recording || markers.count >= ServerLimits.maxMarkers)
+        ProgressView(value: camera.audioLevel)
+            .tint(AppTheme.ink)
+            .accessibilityHidden(true)
+        // Stopping is always possible while a file is being written.
+        Button(camera.take == .finishing ? "Saving" : "Stop and save", systemImage: "stop.fill", action: camera.stopRecording)
+            .buttonStyle(.primaryAction)
+            .disabled(camera.take == .finishing)
     }
 
-    private var profileMenuChip: some View {
-        Menu {
-            Picker("Camera profile", selection: $selectedProfile) {
-                ForEach(CaptureProfile.allCases) { profile in
-                    Text(profile.label).tag(profile)
+    private var remainingText: String {
+        let left = max(camera.remainingSeconds, 0)
+        return left > 120
+            ? String(localized: "\(left / 60) minutes left") : String(localized: "\(left) seconds left")
+    }
+
+    private var lastMark: TimelineMark? {
+        guard let last = markers.last else { return nil }
+        return timelineMarks.first { $0.id == last.id }
+    }
+
+    private var timelineMarks: [TimelineMark] {
+        TimelineMark.lettered(markers.map { (id: $0.id, timeSeconds: $0.timeSeconds, note: $0.kind.label) })
+    }
+
+    // MARK: - Afterwards
+
+    @ViewBuilder private func result(_ url: URL, seconds: Int) -> some View {
+        Label("Video saved, \(PlaybackTime.text(seconds))", systemImage: "checkmark.circle.fill")
+            .font(.headline)
+        if !markers.isEmpty { Text("\(markers.count) marks").font(.subheadline).foregroundStyle(AppTheme.soft) }
+        Button("Use video", action: useVideo).buttonStyle(.primaryAction)
+        Button("Film again") { confirmsReplacing = true }
+            .buttonStyle(.secondaryAction)
+            .confirmationDialog("Replace the video?", isPresented: $confirmsReplacing, titleVisibility: .visible) {
+                Button("Delete and film again", role: .destructive) {
+                    camera.discardTake()
+                    markers = []
                 }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The video of \(PlaybackTime.text(seconds)) and its marks are deleted for good.")
             }
-        } label: {
-            Text("Profile · \(selectedProfile.label)")
-                .font(.caption.weight(.medium))
-                .lineLimit(1)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(.white.opacity(0.14), in: Capsule(style: .continuous))
-                .foregroundStyle(.white)
-        }
-        .accessibilityLabel("Camera profile")
-        .accessibilityValue(selectedProfile.label)
     }
 
-    private var recordingTimerChip: some View {
-        HStack(spacing: 6) {
-            if camera.isRecording {
-                Circle()
-                    .fill(Color.red)
-                    .frame(width: 7, height: 7)
-            }
-            Text(formatTime(camera.elapsedSeconds))
-                .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(camera.isRecording ? Color.red : Color.white.opacity(0.85))
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(.black.opacity(0.35), in: Capsule(style: .continuous))
-        .accessibilityLabel(camera.isRecording ? "Recording time" : "Elapsed time")
-        .accessibilityValue(formatTime(camera.elapsedSeconds))
+    private var closingQuestion: String {
+        if case .finished = camera.take { return String(localized: "What should happen to the video?") }
+        return String(localized: "Stop filming and delete the video?")
     }
 
-    // MARK: - Bottom chrome
+    // MARK: - Actions
 
-    private var bottomControls: some View {
-        VStack(spacing: AppTheme.Spacing.medium) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: AppTheme.Spacing.small) {
-                    ForEach(quickMarkerKinds) { kind in
-                        Button(kind.label) {
-                            addMarker(kind)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(kind == .privacyNote ? .red.opacity(0.85) : .white.opacity(0.18))
-                        .foregroundStyle(.white)
-                        .disabled(!camera.isRecording || markers.count >= ServerLimits.maxMarkers)
-                    }
-                }
-            }
-
-            if camera.isRecording && markers.count >= ServerLimits.maxMarkers {
-                Text("Marker limit reached")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.7))
-            }
-
-            HStack(spacing: AppTheme.Spacing.medium) {
-                Button {
-                    if camera.isRecording {
-                        camera.stopRecording()
-                    } else {
-                        startRecording()
-                    }
-                } label: {
-                    Label(
-                        camera.isRecording ? "Stop" : "Record",
-                        systemImage: camera.isRecording ? "stop.fill" : "record.circle"
-                    )
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(camera.isRecording ? .red : AppTheme.accent)
-                .disabled(!camera.isSessionReady || !consentAndPlacementChecked)
-
-                Button("Use Video") {
-                    guard let lastURL = camera.lastRecordingURL else { return }
-                    usedVideo = true
-                    onComplete(
-                        TeachingLessonCaptureResult(
-                            videoURL: lastURL,
-                            captureProfile: selectedProfile,
-                            markers: markers,
-                            durationSeconds: max(camera.lastRecordingDurationSeconds, 0)
-                        )
-                    )
-                    dismiss()
-                }
-                .buttonStyle(.bordered)
-                .foregroundStyle(.white)
-                .disabled(camera.lastRecordingURL == nil || camera.isRecording)
-            }
-        }
-        .padding(AppTheme.Spacing.medium)
-        .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous))
-    }
-
-    private var cameraUnavailableView: some View {
-        VStack(spacing: AppTheme.Spacing.medium) {
-            Image(systemName: "video.slash")
-                .font(.largeTitle)
-            Text(camera.errorMessage ?? "Camera unavailable")
-                .font(.headline)
-            Text("Import an existing lesson video from the entry screen.")
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.7))
-        }
-        .multilineTextAlignment(.center)
-        .foregroundStyle(.white)
-        .padding()
-        .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous))
-        .padding()
-    }
-
-    private func overlayToggle(_ label: String, isOn: Binding<Bool>) -> some View {
-        Toggle(label, isOn: isOn)
-            .toggleStyle(.button)
-            .buttonStyle(.bordered)
-    }
-
-    private func startRecording() {
-        markers.removeAll()
-        let destination = FileStore.createVideoFileURL(entryId: entryId)
-        camera.startRecording(to: destination)
+    private func startFilming() {
+        guard camera.startRecording(to: FileStore.createVideoFileURL(entryId: entry.id)) else { return }
+        markers = []
+        everyoneAgrees = false
     }
 
     private func addMarker(_ kind: CaptureMarkerKind) {
-        guard markers.count < ServerLimits.maxMarkers else { return }
+        guard camera.take == .recording, markers.count < ServerLimits.maxMarkers else { return }
         markers.append(
-            CaptureMarkerDraft(
-                id: UUID().uuidString,
-                timeSeconds: camera.elapsedSeconds,
-                kind: kind,
-                note: nil
-            )
-        )
+            CaptureMarkerDraft(id: UUID().uuidString, timeSeconds: camera.elapsedSeconds, kind: kind, note: nil))
+        if let mark = lastMark {
+            AccessibilityNotification.Announcement(
+                String(localized: "Mark \(mark.letter) at \(PlaybackTime.text(mark.timeSeconds)): \(mark.note)")
+            ).post()
+        }
     }
 
-    private func formatTime(_ seconds: Int) -> String {
-        String(format: "%d:%02d", seconds / 60, seconds % 60)
+    private func useVideo() {
+        guard case let .finished(url, seconds) = camera.take else { return }
+        isDecided = true
+        onComplete(TeachingLessonCaptureResult(
+            videoURL: url, captureProfile: profile, markers: markers, durationSeconds: seconds))
+        dismiss()
+    }
+
+    private func deleteVideo() {
+        isDecided = true
+        camera.discardTake()
+        dismiss()
+    }
+
+    /// Also runs when the screen is taken away, for example because the session ended. Then nobody chose
+    /// to delete the video, so it is kept with the entry.
+    private func leave() {
+        guard !isDecided else { return camera.stopSession() }
+        let (entry, profile, markers) = (entry, profile, markers)
+        let (context, sync) = (modelContext, syncManager)
+        camera.leave { url, seconds in
+            guard entry.modelContext != nil, !entry.isDeleted else {
+                FileStore.deleteFileIfExists(atPath: url.path)
+                return
+            }
+            entry.attach(
+                TeachingLessonCaptureResult(
+                    videoURL: url, captureProfile: profile, markers: markers, durationSeconds: seconds),
+                agreedAt: Date(), in: context)
+            // Queueing saves the entry as well.
+            sync.enqueue(type: .updateEntry, payload: .entry(.init(entryId: entry.id)))
+        }
     }
 }

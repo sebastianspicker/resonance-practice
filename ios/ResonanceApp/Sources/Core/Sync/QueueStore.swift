@@ -27,7 +27,10 @@ final class QueueStore {
 
     // MARK: - Enqueueing
 
-    /// Serializes a versioned payload and appends a new `SyncQueueItem`.
+    /// Serializes a versioned payload and queues it behind the work that is already waiting.
+    ///
+    /// Asking again for work that was never sent replaces it at the end of the queue, so it runs after
+    /// everything queued since. Work that was sent keeps its item: the server may know its operation ID.
     @discardableResult
     func enqueue(type: SyncTaskType, payload: OutboxPayload, ownerId: String) -> Bool {
         guard !ownerId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -47,13 +50,17 @@ final class QueueStore {
         }
         if let identity = taskIdentity(for: payload),
            let existing = existingTask(type: type, identity: identity, ownerId: ownerId) {
-            existing.payloadJSON = json
-            existing.status = SyncStatus.pending.rawValue
-            existing.retryCount = 0
-            existing.lastError = nil
-            existing.nextAttemptAt = nil
-            save()
-            return true
+            if Self.keepsItsPlace.contains(type) {
+                if existing.queueStatus != .processing { resetForRetry(existing) }
+                save()
+                return true
+            }
+            if existing.queueStatus != .processing, existing.sentCommandJSON == nil {
+                modelContext.delete(existing)
+            } else if existing.queueStatus == .failed, existing.lastError != SyncErrorCode.versionConflict {
+                // It goes first. Sent after the newer change, its old version would look like a conflict.
+                resetForRetry(existing)
+            }
         }
         let item = SyncQueueItem(
             id: UUID().uuidString,
@@ -66,7 +73,115 @@ final class QueueStore {
         return true
     }
 
+    /// The creation must stay ahead of later changes, and an upload keeps the operation ID and base
+    /// version under which the server opened its session.
+    private static let keepsItsPlace: Set<SyncTaskType> = [.createEntry, .syncArtifact, .postFeedback]
+
+    /// Puts the same intent back under a new operation ID, at its old place in the queue.
+    func replace(_ item: SyncQueueItem, with payload: OutboxPayload) throws {
+        guard let taskType = item.taskType else { return }
+        let successor = SyncQueueItem(
+            id: UUID().uuidString,
+            type: item.type,
+            payloadJSON: try OutboxEnvelope(taskType: taskType, payload: payload).encodedJSON(),
+            ownerId: item.ownerId
+        )
+        successor.createdAt = item.createdAt
+        modelContext.delete(item)
+        modelContext.insert(successor)
+    }
+
+    /// Queues what a crash or a lost session left without a queue item: drafts the server has never
+    /// seen and practice recordings that were not uploaded. Lesson videos wait for submission by design.
+    func repairMissingWork(ownerId: String) {
+        let draft = EntryStatus.draft.rawValue
+        let descriptor = FetchDescriptor<LocalPracticeEntry>(
+            predicate: #Predicate { $0.studentId == ownerId && $0.statusRaw == draft }
+        )
+        guard let drafts = try? modelContext.fetch(descriptor), let items = try? items(ownerId: ownerId) else {
+            Self.logger.error("Could not check the queue for missing work")
+            return
+        }
+        let queued = Set(items.compactMap { item in
+            decodedPayload(for: item).flatMap(taskIdentity).map { "\(item.type) \($0)" }
+        })
+        for entry in drafts {
+            if entry.serverVersion == nil, !queued.contains("\(SyncTaskType.createEntry.rawValue) \(entry.id)") {
+                enqueue(type: .createEntry, payload: .entry(.init(entryId: entry.id)), ownerId: ownerId)
+            }
+            guard entry.kind == .practice else { continue }
+            for artifact in entry.artifacts where artifact.isOnlyOnThisDevice && artifact.uploadState != .failed
+                && !queued.contains("\(SyncTaskType.syncArtifact.rawValue) \(artifact.id)") {
+                enqueue(
+                    type: .syncArtifact,
+                    payload: .artifact(.init(artifactId: artifact.id, baseVersion: nil)),
+                    ownerId: ownerId
+                )
+            }
+        }
+    }
+
     // MARK: - Fetching
+
+    /// When the next waiting item is due, so that the sync manager can wake up for it. Later work of an
+    /// entry waits for its first item, so only that one counts.
+    func nextDueDate(ownerId: String) -> Date? {
+        let pendingValue = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<SyncQueueItem>(
+            predicate: #Predicate { $0.ownerId == ownerId && $0.status == pendingValue },
+            sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.id)]
+        )
+        guard let pending = try? modelContext.fetch(descriptor) else { return nil }
+        var entities: Set<String> = []
+        let first = pending.filter { item in
+            guard let entity = decodedPayload(for: item).flatMap({ try? entityID(for: $0) }) else { return true }
+            return entities.insert(entity).inserted
+        }
+        return first.map { $0.nextAttemptAt ?? .distantPast }.min()
+    }
+
+    /// Whether a change to the text, the marks, the recordings or the entry itself was given up for now.
+    func hasFailedChange(entryID: String) -> Bool {
+        let failedValue = SyncStatus.failed.rawValue
+        let descriptor = FetchDescriptor<SyncQueueItem>(predicate: #Predicate { $0.status == failedValue })
+        let changes: Set<SyncTaskType> = [
+            .createEntry, .updateEntry, .syncCaptureProfile, .syncCaptureMarkers, .discardArtifact,
+        ]
+        return (try? modelContext.fetch(descriptor))?.contains { item in
+            item.taskType.map(changes.contains) == true && decodedPayload(for: item)?.entryID == entryID
+        } ?? false
+    }
+
+    /// A lesson video leaves the device only with its submission. An upload the server may already know
+    /// goes on. One without a base version was not requested yet, even if its file is being read.
+    func withdrawLessonWork(of entry: LocalPracticeEntry, items: [SyncQueueItem]) {
+        let artifactIDs = Set(entry.artifacts.map(\.id))
+        for item in items {
+            switch decodedPayload(for: item) {
+            case let .artifact(upload)? where artifactIDs.contains(upload.artifactId) && upload.baseVersion == nil:
+                resetArtifactStateForRetryIfNeeded(item: item)
+                modelContext.delete(item)
+            case let .entry(change)? where change.entryId == entry.id && item.taskType == .syncCaptureMarkers
+                && item.queueStatus != .processing && item.sentCommandJSON == nil:
+                modelContext.delete(item)
+            default:
+                break
+            }
+        }
+    }
+
+    func items(ownerId: String) throws -> [SyncQueueItem] {
+        try modelContext.fetch(FetchDescriptor<SyncQueueItem>(predicate: #Predicate { $0.ownerId == ownerId }))
+    }
+
+    /// Entries whose change was refused because the server has a newer copy.
+    func conflictedEntryIDs(ownerId: String?) -> Set<String> {
+        guard let ownerId, let items = try? items(ownerId: ownerId) else { return [] }
+        return Set(items.compactMap { item in
+            guard item.queueStatus == .failed, item.lastError == SyncErrorCode.versionConflict else { return nil }
+            return decodedPayload(for: item)?.entryID
+        })
+    }
 
     /// Return all pending items whose `nextAttemptAt` is in the past (or unset),
     /// sorted oldest-first (FIFO).
@@ -119,8 +234,9 @@ final class QueueStore {
                 throw SyncError.payloadParseError("Sync payload is missing feedbackId")
             }
             if feedback.targetType == "entry" { return feedback.targetId }
-            return try fetchArtifact(id: feedback.targetId).entryId
-        case .entry, .deletion:
+            // A teacher has no local copy of the student's recording.
+            return (try? fetchArtifact(id: feedback.targetId))?.entryId ?? feedback.targetId
+        case .entry, .deletion, .discard:
             return payload.entryID
         }
     }
@@ -167,12 +283,17 @@ final class QueueStore {
             return
         }
         for item in failedItems {
-            item.status = SyncStatus.pending.rawValue
-            item.nextAttemptAt = nil
-            item.lastError = nil
-            resetArtifactStateForRetryIfNeeded(item: item)
+            resetForRetry(item)
         }
         save()
+    }
+
+    private func resetForRetry(_ item: SyncQueueItem) {
+        item.queueStatus = .pending
+        item.retryCount = 0
+        item.nextAttemptAt = nil
+        item.lastError = nil
+        resetArtifactStateForRetryIfNeeded(item: item)
     }
 
     /// Reset any items currently stuck in `processing` back to `pending`.
@@ -200,10 +321,12 @@ final class QueueStore {
     }
 
     /// Permanently removes queued work for an entry after deletion or authoritative reconciliation.
+    /// Announced recording removals stay, because the server still has to hear about them.
     func discardWork(forEntryID entryID: String) {
         let descriptor = FetchDescriptor<SyncQueueItem>()
         guard let items = try? modelContext.fetch(descriptor) else { return }
         for item in items where decodedPayload(for: item)?.entryID == entryID {
+            if item.taskType == .discardArtifact || item.taskType == .withdrawVideo { continue }
             modelContext.delete(item)
         }
         save()
@@ -214,13 +337,23 @@ final class QueueStore {
     func discardWork(forArtifactID artifactID: String) -> Bool {
         let descriptor = FetchDescriptor<SyncQueueItem>()
         guard let items = try? modelContext.fetch(descriptor) else { return false }
-        let matching = items.filter { decodedPayload(for: $0)?.artifactID == artifactID }
+        let matching = items.filter { isArtifactTask($0) && decodedPayload(for: $0)?.artifactID == artifactID }
         guard !matching.contains(where: { $0.queueStatus == .processing }) else { return false }
         for item in matching {
             modelContext.delete(item)
         }
         save()
         return true
+    }
+
+    /// Drops one item for good. Feedback without an item counts as sent, so unsent feedback goes with it.
+    func discard(_ item: SyncQueueItem) {
+        if let feedbackID = decodedPayload(for: item)?.feedbackID {
+            let descriptor = FetchDescriptor<LocalFeedback>(predicate: #Predicate { $0.id == feedbackID })
+            (try? modelContext.fetch(descriptor))?.forEach { modelContext.delete($0) }
+        }
+        modelContext.delete(item)
+        save()
     }
 
     func save() {
@@ -317,15 +450,14 @@ final class QueueStore {
         payload.feedbackID ?? payload.artifactID ?? payload.entryID
     }
 
+    /// Prefers an item that was never sent: only that one can still change its content.
     private func existingTask(type: SyncTaskType, identity: String, ownerId: String) -> SyncQueueItem? {
         let typeValue = type.rawValue
-        let processingValue = SyncStatus.processing.rawValue
         let descriptor = FetchDescriptor<SyncQueueItem>(
-            predicate: #Predicate {
-                $0.type == typeValue && $0.ownerId == ownerId && $0.status != processingValue
-            }
+            predicate: #Predicate { $0.type == typeValue && $0.ownerId == ownerId }
         )
-        return try? modelContext.fetch(descriptor).first { item in
+        guard let items = try? modelContext.fetch(descriptor) else { return nil }
+        return items.sorted { $0.sentCommandJSON == nil && $1.sentCommandJSON != nil }.first { item in
             guard let payload = decodedPayload(for: item)
             else { return false }
             return taskIdentity(for: payload) == identity
@@ -333,7 +465,7 @@ final class QueueStore {
     }
 
     /// Decodes older object-shaped rows once and upgrades their persisted form.
-    private func decodedPayload(for item: SyncQueueItem) -> OutboxPayload? {
+    func decodedPayload(for item: SyncQueueItem) -> OutboxPayload? {
         guard let taskType = item.taskType,
               let decoded = try? OutboxEnvelope.decode(payloadJSON: item.payloadJSON, taskType: taskType)
         else { return nil }

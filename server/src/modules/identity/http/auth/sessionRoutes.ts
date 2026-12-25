@@ -3,8 +3,8 @@ import type { FastifyInstance } from 'fastify';
 import { authenticatedUser, type RequireAuth } from '../../../../platform/http/authentication.js';
 import {
   consumeDevAuthCode,
-  hashToken,
   issueSessionTokens,
+  logoutWithRefreshToken,
   revokeAllRefreshTokens,
   rotateRefreshToken,
   validateAppCodeVerifier,
@@ -106,20 +106,15 @@ function registerLogoutRoute(app: FastifyInstance, prisma: PrismaClient, require
     }
     const body = request.body as Record<string, unknown> | undefined;
 
-    // If a refresh token is provided, revoke the token family without requiring auth.
-    // This allows clients to revoke tokens even when the access token has expired.
+    // A refresh token is accepted instead of an access token, so signing out still
+    // works after the access token has expired.
     if (body && 'refreshToken' in body) {
       const refreshToken = requireString(
         requireField(body.refreshToken, 'refreshToken'),
         'refreshToken',
         { max: limits.maxAuthCodeLength }
       );
-      const token = await prisma.refreshToken.findFirst({
-        where: { tokenHash: hashToken(refreshToken) },
-      });
-      if (token) {
-        await revokeAllRefreshTokens(prisma, token.userId);
-      }
+      await logoutWithRefreshToken(prisma, refreshToken);
       return { success: true };
     }
 
@@ -131,7 +126,7 @@ function registerLogoutRoute(app: FastifyInstance, prisma: PrismaClient, require
 }
 
 const authRateLimit = {
-  max: limits.authRateLimitMax,
+  max: config.rateLimits.authPerAddress,
   timeWindow: limits.authRateLimitWindow,
 };
 

@@ -6,8 +6,10 @@ import SwiftData
 @MainActor
 extension SyncManager {
     func reloadServerCopy(of entry: LocalPracticeEntry) async throws {
-        guard let accessToken = authManager.session?.accessToken else { return }
-        let response = try await apiClient.fetchEntry(accessToken: accessToken, entryId: entry.id)
+        let entryID = entry.id
+        let response = try await authManager.withAccessToken { [apiClient] token in
+            try await apiClient.fetchEntry(accessToken: token, entryId: entryID)
+        }
         entry.kind = EntryKind(rawValue: response.kind ?? "") ?? entry.kind
         entry.practiceDate = response.practiceDate
         entry.goalText = response.goalText
@@ -21,8 +23,8 @@ extension SyncManager {
         entry.remoteUpdatedAt = response.updatedAt ?? response.createdAt ?? Date()
         entry.updatedAt = entry.remoteUpdatedAt ?? Date()
         entry.serverVersion = response.version
+        // Recordings that wait for upload are new material and stay queued.
         store.discardWork(forEntryID: entry.id)
-        conflictedEntryIDs.remove(entry.id)
         store.save()
         updateQueueMetrics()
     }
@@ -50,6 +52,8 @@ extension SyncManager {
         )
         modelContext.insert(copy)
         try modelContext.save()
+        // The changes live on in the copy, so the original goes back to the server's content.
+        store.discardWork(forEntryID: entry.id)
         enqueue(type: .createEntry, payload: .entry(.init(entryId: copy.id)))
         return copy
     }

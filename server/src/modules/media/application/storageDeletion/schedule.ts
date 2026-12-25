@@ -2,7 +2,7 @@
 import type { Prisma } from '@prisma/client';
 import { artifactCompletionClaimLeaseEnd } from '../completionLease.js';
 
-const ARTIFACT_CLEANUP_GRACE_MS = 5 * 60_000;
+export const ARTIFACT_CLEANUP_GRACE_MS = 5 * 60_000;
 
 /** Delay deletion until every issued credential and completion lease is harmless. */
 export function artifactSessionCleanupAt(session: {

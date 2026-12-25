@@ -24,8 +24,16 @@
             </array>
         </dict>
     </array>
+    <!-- Server of this build. Set RESONANCE_API_BASE_URL in the build settings; installed builds need https. -->
+    <key>ResonanceAPIBaseURL</key>
+    <string>$(RESONANCE_API_BASE_URL)</string>
     <key>UILaunchScreen</key>
-    <dict/>
+    <dict>
+        <key>UIColorName</key>
+        <string>LaunchBackground</string>
+        <key>UIImageName</key>
+        <string>LaunchMark</string>
+    </dict>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>
@@ -42,9 +50,9 @@
         </dict>
     </dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Recording practice audio requires microphone access.</string>
+    <string>Records your practice and the sound of lesson videos. Only you can hear a recording until you submit it.</string>
     <key>NSCameraUsageDescription</key>
-    <string>Recording consented teaching lessons requires camera access.</string>
+    <string>Films teaching lessons. A video stays on this device until you submit it to your course.</string>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>

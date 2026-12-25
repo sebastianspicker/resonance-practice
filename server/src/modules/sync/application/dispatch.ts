@@ -2,21 +2,34 @@
 import type { PracticeEntry, Prisma } from '@prisma/client';
 import { ErrorCodes } from '../../../platform/http/errorCodes.js';
 import { ApiError } from '../../../platform/http/errors.js';
+import { requireClientId } from '../../../platform/http/input.js';
 import {
   createEntry,
   createEntryReceiptScope,
   entryReceiptScope,
-  lockOwnedEntryAtVersion,
+  lockOwnedDraft,
+  lockOwnedEntry,
   replaceCaptureMarkers,
   submitEntry,
   updateEntry,
   type CommandReceiptScope,
 } from '../../entries/application/commands.js';
+import { requireEntryDeletion } from '../../entries/application/authorization.js';
 import { deleteLockedEntry, lockEntryForDeletion } from '../../entries/application/deletion.js';
-import { EntryVersionConflictError } from '../../entries/application/versionConflict.js';
-import { queueEntryMediaRelease } from '../../media/application/storageDeletion/entryRelease.js';
+import {
+  bumpEntryVersion,
+  EntryVersionConflictError,
+  requireEntryVersion,
+} from '../../entries/application/versionConflict.js';
+import {
+  queueEntryMediaRelease,
+  releaseArtifact,
+} from '../../media/application/storageDeletion/entryRelease.js';
 import { createFeedback, feedbackReceiptScope } from '../../reviews/application/commands.js';
-import { deleteFeedbackForTargets } from '../../reviews/application/feedbackDeletion.js';
+import {
+  deleteFeedbackForTargets,
+  keepFeedbackOfWithdrawnArtifact,
+} from '../../reviews/application/feedbackDeletion.js';
 import type { SyncCommand, SyncCommandResult, SyncCommandStatus } from './contract.js';
 
 type EntryResourceInput = Pick<
@@ -42,6 +55,7 @@ type EntryResourceInput = Pick<
 /** Receipt scope computed by the command's owning module before its handler runs. */
 export async function commandReceiptScope(
   tx: Prisma.TransactionClient,
+  userId: string,
   command: SyncCommand
 ): Promise<CommandReceiptScope> {
   switch (command.kind) {
@@ -49,6 +63,12 @@ export async function commandReceiptScope(
       return createEntryReceiptScope(command.entityId, command.payload);
     case 'createFeedback':
       return feedbackReceiptScope(tx, command.payload);
+    case 'deleteEntry': {
+      // Students and teachers may both delete, so the receipt keeps the role that did.
+      const entry = await lockEntryForDeletion(tx, command.entityId);
+      const requiredRole = await requireEntryDeletion(tx, userId, entry);
+      return { courseId: entry.courseId, requiredRole, entryId: entry.id };
+    }
     default:
       return entryReceiptScope(tx, command.entityId, 'student');
   }
@@ -80,6 +100,10 @@ async function applyCommand(
       return appliedEntryResult(command, await updateEntry(tx, userId, command));
     case 'replaceCaptureMarkers':
       return appliedEntryResult(command, await replaceCaptureMarkers(tx, userId, command));
+    case 'discardArtifact':
+      return discardArtifact(tx, userId, command);
+    case 'withdrawVideo':
+      return withdrawVideo(tx, userId, command);
     case 'submitEntry':
       return appliedEntryResult(command, await submitEntry(tx, userId, command));
     case 'deleteEntry':
@@ -94,22 +118,55 @@ async function deleteEntry(
   userId: string,
   command: SyncCommand
 ): Promise<SyncCommandResult> {
-  const entry = await lockOwnedEntryAtVersion(
-    tx,
-    userId,
-    command.entityId,
-    command.baseVersion,
-    'delete'
-  );
-  if (entry.status !== 'draft') {
-    throw new ApiError(409, ErrorCodes.ENTRY_LOCKED, 'Only draft entries can be deleted');
-  }
-  // Identity lock, then row lock, before media and feedback for the entry are enumerated.
-  await lockEntryForDeletion(tx, entry.id);
+  // Locked before media and feedback for the entry are enumerated.
+  const entry = await lockEntryForDeletion(tx, command.entityId);
+  // Before the version check: a conflict result would show a hidden draft to a teacher.
+  await requireEntryDeletion(tx, userId, entry);
+  requireEntryVersion(entry, command.baseVersion);
   const artifactIds = await queueEntryMediaRelease(tx, entry.id);
   await deleteFeedbackForTargets(tx, entry.id, artifactIds);
   await deleteLockedEntry(tx, entry.id);
   return baseResult(command, 'applied');
+}
+
+/**
+ * The student dropped a take whose upload had started. Unknown recordings count
+ * as discarded, and the entry version stays: nothing another device edits changed.
+ */
+async function discardArtifact(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  command: SyncCommand
+): Promise<SyncCommandResult> {
+  const artifactId = requireClientId(command.payload.artifactId, 'payload.artifactId');
+  const entry = await lockOwnedDraft(tx, userId, command.entityId, 'discard recordings');
+  await releaseArtifact(tx, entry.id, artifactId);
+  return baseResult(command, 'applied');
+}
+
+/**
+ * The student no longer wants teachers to see a submitted video. The video and its marks go for
+ * good. What teachers wrote stays with the entry. A video that is already gone counts as withdrawn.
+ */
+async function withdrawVideo(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  command: SyncCommand
+): Promise<SyncCommandResult> {
+  const artifactId = requireClientId(command.payload.artifactId, 'payload.artifactId');
+  const entry = await lockOwnedEntry(tx, userId, command.entityId, 'withdraw videos');
+  if (entry.status === 'draft') {
+    throw new ApiError(409, ErrorCodes.ENTRY_NOT_SUBMITTED, 'The entry is still a draft');
+  }
+  const artifact = await tx.artifact.findFirst({ where: { id: artifactId, entryId: entry.id } });
+  if (!artifact) return appliedEntryResult(command, entry);
+  if (artifact.type !== 'video') {
+    throw new ApiError(400, ErrorCodes.VALIDATION_ERROR, 'Only videos can be withdrawn');
+  }
+  await keepFeedbackOfWithdrawnArtifact(tx, entry.id, artifactId);
+  await releaseArtifact(tx, entry.id, artifactId);
+  // Teachers' and other devices learn from the version that the entry has changed.
+  return appliedEntryResult(command, await bumpEntryVersion(tx, entry.id));
 }
 
 export function baseResult(command: SyncCommand, status: SyncCommandStatus): SyncCommandResult {

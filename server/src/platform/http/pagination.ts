@@ -11,7 +11,6 @@ const PAGE_CURSOR_PREFIX_BYTES = Buffer.byteLength('],"nextCursor":', 'utf8');
 const PAGE_SUFFIX_BYTES = Buffer.byteLength('}', 'utf8');
 
 // Nested collections make entry and feedback rows much larger than ordinary list rows.
-export const MAX_ENTRY_ROWS_PER_FETCH = 2;
 export const MAX_NESTED_ROWS_PER_FETCH = 20;
 
 export function parsePageLimit(raw: string | undefined): number {
@@ -87,7 +86,8 @@ function pageByteLength(itemCount: number, itemsByteLength: number, nextCursor: 
 /**
  * Fetch nested rows in small batches and stop at either the requested item
  * count or the serialized response budget. The returned cursor always points
- * at the last included item, so a deferred row is never skipped.
+ * at the last included item, so a deferred row is never skipped. Later batches
+ * receive the last row itself, so they need no query to find their position.
  */
 export async function collectPageWithinByteBudget<
   T extends { id: string },
@@ -96,16 +96,16 @@ export async function collectPageWithinByteBudget<
   cursor: string | undefined,
   limit: number,
   batchSize: number,
-  fetchRows: (cursor: string | undefined, take: number) => Promise<T[]>,
+  fetchRows: (after: string | T | undefined, take: number) => Promise<T[]>,
   toWireItem: (row: T) => WireItem
 ) {
   const items: T[] = [];
   let wireItemsByteLength = 0;
-  let batchCursor = cursor;
+  let after: string | T | undefined = cursor;
 
   while (true) {
     const take = Math.min(batchSize, limit + 1 - items.length);
-    const rows = await fetchRows(batchCursor, take);
+    const rows = await fetchRows(after, take);
     if (rows.length === 0) return { items, nextCursor: null };
 
     for (const row of rows) {
@@ -132,6 +132,6 @@ export async function collectPageWithinByteBudget<
     }
 
     if (rows.length < take) return { items, nextCursor: null };
-    batchCursor = rows.at(-1)?.id;
+    after = rows.at(-1);
   }
 }

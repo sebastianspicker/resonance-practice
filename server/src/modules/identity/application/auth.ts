@@ -1,7 +1,7 @@
 /** Authentication token issuance, rotation, and replay protection. */
 import crypto from 'crypto';
 import { PrismaClient, User } from '@prisma/client';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, RefreshToken } from '@prisma/client';
 import jwt from 'jsonwebtoken';
 import { randomToken } from '../../../platform/randomToken.js';
 import { config, limits } from '../../../platform/config.js';
@@ -17,7 +17,10 @@ const JWT_ISSUER = 'resonance-api';
 const JWT_AUDIENCE = 'resonance-app';
 const JWT_ALGORITHM = 'HS256' as const;
 
-export function hashToken(token: string) {
+/** How long a used refresh token is accepted once more, in case its answer never arrived. */
+const LOST_ANSWER_WINDOW_MS = 30_000;
+
+function hashToken(token: string) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
@@ -86,7 +89,7 @@ async function issueTokens(prisma: PrismaLike, user: User, existingFamilyId?: st
     },
   });
 
-  return { accessToken, refreshToken };
+  return { tokenId, tokens: { accessToken, refreshToken } };
 }
 
 async function lockAuthUser(tx: Prisma.TransactionClient, userId: string): Promise<User | null> {
@@ -106,7 +109,7 @@ export async function issueSessionTokens(prisma: PrismaClient, user: User) {
     if (!lockedUser) {
       throw new ApiError(401, ErrorCodes.USER_NOT_FOUND, 'User not found');
     }
-    return issueTokens(tx, lockedUser);
+    return (await issueTokens(tx, lockedUser)).tokens;
   });
 }
 
@@ -126,7 +129,64 @@ export async function revokeAllRefreshTokens(prisma: PrismaClient, userId: strin
   });
 }
 
-/** Atomically rotate one refresh token; replay revokes its entire token family. */
+/**
+ * Sign out with a refresh token. A live token proves a current session and ends
+ * all of them. A dead one (expired, rotated or revoked) only proves an old
+ * session, so it may close its own token family and nothing else.
+ */
+export async function logoutWithRefreshToken(
+  prisma: PrismaClient,
+  refreshToken: string
+): Promise<void> {
+  const tokenHash = hashToken(refreshToken);
+  const known = await prisma.refreshToken.findFirst({
+    where: { tokenHash },
+    select: { id: true, userId: true, familyId: true },
+  });
+  if (!known) return;
+  await prisma.$transaction(async (tx) => {
+    if (!(await lockAuthUser(tx, known.userId))) return;
+    const now = new Date();
+    const live = await tx.refreshToken.count({
+      where: { id: known.id, revokedAt: null, expiresAt: { gt: now } },
+    });
+    await tx.refreshToken.updateMany({
+      where: {
+        userId: known.userId,
+        revokedAt: null,
+        ...(live === 0 ? { familyId: known.familyId } : {}),
+      },
+      data: { revokedAt: now },
+    });
+  });
+}
+
+/**
+ * A device that never received the answer to its last rotation still holds the old token. It may use
+ * that token once more, shortly afterwards, while the replacement is unused. The replacement dies, so
+ * only one of the two lineages goes on; a thief and the owner cannot both keep a session.
+ */
+async function reclaimLostAnswer(
+  tx: Prisma.TransactionClient,
+  record: RefreshToken,
+  now: Date
+): Promise<boolean> {
+  const { replacedById, revokedAt } = record;
+  if (!replacedById || !revokedAt) return false;
+  if (now.getTime() - revokedAt.getTime() > LOST_ANSWER_WINDOW_MS) return false;
+  const unused = await tx.refreshToken.updateMany({
+    where: { id: replacedById, revokedAt: null },
+    data: { revokedAt: now },
+  });
+  if (unused.count === 0) return false;
+  await tx.refreshToken.update({ where: { id: record.id }, data: { replacedById: null } });
+  return true;
+}
+
+/**
+ * Atomically rotate one refresh token. Replay revokes its entire token family, apart from the one
+ * repetition that `reclaimLostAnswer` allows.
+ */
 export async function rotateRefreshToken(prisma: PrismaClient, refreshToken: string) {
   const payload = verifyRefreshToken(refreshToken);
   const tokenId = payload.jti as string | undefined;
@@ -175,7 +235,8 @@ export async function rotateRefreshToken(prisma: PrismaClient, refreshToken: str
     // If no rows were updated, the token was already used. Revoke any active
     // descendants in this lineage before returning a sentinel; throwing inside
     // the transaction would roll the containment write back.
-    if (updateResult.count === 0) {
+    const isRepeated = updateResult.count === 0;
+    if (isRepeated && !(await reclaimLostAnswer(tx, record, revokedAt))) {
       await tx.refreshToken.updateMany({
         where: { userId, familyId: record.familyId, revokedAt: null },
         data: { revokedAt },
@@ -183,10 +244,14 @@ export async function rotateRefreshToken(prisma: PrismaClient, refreshToken: str
       return { kind: 'reused' as const };
     }
 
-    return {
-      kind: 'rotated' as const,
-      tokens: await issueTokens(tx, user, record.familyId),
-    };
+    const { tokenId: successorId, tokens } = await issueTokens(tx, user, record.familyId);
+    if (!isRepeated) {
+      await tx.refreshToken.update({
+        where: { id: tokenId },
+        data: { replacedById: successorId },
+      });
+    }
+    return { kind: 'rotated' as const, tokens };
   });
 
   if (result.kind === 'reused') {
@@ -250,39 +315,4 @@ export function consumeDevAuthCode(code: string, codeVerifier: string) {
     return null;
   }
   return record.userId;
-}
-
-export async function upsertDevUser(
-  prisma: PrismaClient,
-  role: 'student' | 'teacher',
-  displayName?: string
-) {
-  const id = role === 'teacher' ? 'dev-teacher' : 'dev-student';
-  const user = await prisma.user.upsert({
-    where: { id },
-    update: {
-      displayName: displayName ?? (role === 'teacher' ? 'Dev Teacher' : 'Dev Student'),
-      globalRole: role,
-    },
-    create: {
-      id,
-      displayName: displayName ?? (role === 'teacher' ? 'Dev Teacher' : 'Dev Student'),
-      globalRole: role,
-    },
-  });
-
-  const courseId = 'COURSE_101';
-  await prisma.course.upsert({
-    where: { id: courseId },
-    update: { title: 'Piano Technique 101' },
-    create: { id: courseId, title: 'Piano Technique 101' },
-  });
-
-  await prisma.membership.upsert({
-    where: { userId_courseId: { userId: id, courseId } },
-    update: { roleInCourse: role },
-    create: { userId: id, courseId, roleInCourse: role },
-  });
-
-  return user;
 }

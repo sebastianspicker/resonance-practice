@@ -1,11 +1,21 @@
 #!/usr/bin/env node
 // Guard destructive database operations by database/schema identity.
 // Usage: node scripts/assert-database-target.mjs [--development]
-import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const REQUIRED_TEST_DATABASE = "resonance_test";
 // WHATWG URL retains brackets around IPv6 hostnames (`[::1]`).
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+// Everything else is refused: `host`, for example, silently replaces the host checked here.
+const ALLOWED_PARAMETERS = new Set([
+  "schema",
+  "sslmode",
+  "connection_limit",
+  "connect_timeout",
+  "pool_timeout",
+  "pgbouncer",
+]);
 
 /** Shared URL parser for destructive local database operations. Never include credentials in errors. */
 function assertDatabaseTargetUrl(rawUrl, { databaseName, purpose, allowExplicitRemote }) {
@@ -13,7 +23,7 @@ function assertDatabaseTargetUrl(rawUrl, { databaseName, purpose, allowExplicitR
   const parsed = parsePostgresUrl(rawUrl, databaseName, refuse);
   assertApprovedHost(parsed.hostname, allowExplicitRemote, refuse);
   assertDatabaseName(parsed.pathname, databaseName, refuse);
-  assertPublicSchema(parsed.searchParams, refuse);
+  assertHarmlessParameters(parsed.searchParams, refuse);
 }
 
 function parsePostgresUrl(rawUrl, databaseName, refuse) {
@@ -52,12 +62,14 @@ function assertDatabaseName(pathname, expectedDatabaseName, refuse) {
   }
 }
 
-function assertPublicSchema(searchParams, refuse) {
+function assertHarmlessParameters(searchParams, refuse) {
   if (searchParams.getAll("schema").some((schema) => schema !== "public")) {
     throw refuse("database schema must be public");
   }
-  if (searchParams.has("options") || searchParams.has("search_path")) {
-    throw refuse("DATABASE_URL must not override search_path");
+  for (const name of searchParams.keys()) {
+    if (!ALLOWED_PARAMETERS.has(name)) {
+      throw refuse(`DATABASE_URL must not set the parameter ${JSON.stringify(name)}`);
+    }
   }
 }
 
@@ -79,10 +91,8 @@ export function assertDevelopmentDatabaseUrl(rawUrl, purpose = 'development rese
   });
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+// Compare resolved paths: through a symlinked checkout this guard would otherwise do nothing.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const development = process.argv.includes("--development");
   try {
     if (development) {

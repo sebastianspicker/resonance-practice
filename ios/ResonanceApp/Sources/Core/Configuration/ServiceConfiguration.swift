@@ -2,23 +2,49 @@ import Foundation
 
 // Centralizes validated runtime endpoints and security identity for Core services.
 enum ServiceConfiguration {
-    private static let defaultAPIBaseURL = URL(string: "http://localhost:4000")!
-    static let apiBaseURL = resolveAPIBaseURL(
-        ProcessInfo.processInfo.environment["RESONANCE_API_BASE"]
+    private static let loopbackAPIBaseURL = URL(string: "http://localhost:4000")!
+
+    /// The server of this build, or nil if an installed build was made without one.
+    static let configuredAPIBaseURL = resolveAPIBaseURL(
+        environment: ProcessInfo.processInfo.environment["RESONANCE_API_BASE"],
+        bundled: Bundle.main.object(forInfoDictionaryKey: "ResonanceAPIBaseURL") as? String,
+        isDevelopmentBuild: isDevelopmentBuild
     )
 
-    /// Accepts a credential-free HTTP(S) origin/path or falls back to the loopback API.
-    static func resolveAPIBaseURL(_ value: String?) -> URL {
-        guard let value, !value.isEmpty,
+    /// Sign-in is blocked before any request while no server is configured, so the fallback is never used
+    /// by an installed build.
+    static let apiBaseURL = configuredAPIBaseURL ?? loopbackAPIBaseURL
+
+    private static var isDevelopmentBuild: Bool {
+#if DEBUG
+        true
+#else
+        false
+#endif
+    }
+
+    /// A development build takes the scheme's variable, then the build setting, then the local server.
+    /// An installed build takes only its build setting, and only over HTTPS.
+    static func resolveAPIBaseURL(environment: String?, bundled: String?, isDevelopmentBuild: Bool) -> URL? {
+        guard isDevelopmentBuild else {
+            return validOrigin(bundled).flatMap { $0.scheme?.lowercased() == "https" ? $0 : nil }
+        }
+        return validOrigin(environment) ?? validOrigin(bundled) ?? loopbackAPIBaseURL
+    }
+
+    /// Accepts an address without credentials, path, query or fragment, because API routes start at the root.
+    private static func validOrigin(_ value: String?) -> URL? {
+        guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty,
               let url = URL(string: value),
               let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
               url.host != nil,
               url.user == nil,
               url.password == nil,
+              url.path.isEmpty || url.path == "/",
               url.query == nil,
               url.fragment == nil else {
-            return defaultAPIBaseURL
+            return nil
         }
         return url
     }
@@ -42,9 +68,6 @@ enum ServiceConfiguration {
             && url.password == nil
     }
 
-    /// Server API routes are versioned at an absolute path. Do not append this
-    /// to a configurable base URL because a base such as `/tenant/` would
-    /// otherwise produce a different endpoint.
     static func apiV1URL(path: String) -> URL {
         guard var components = URLComponents(url: apiBaseURL, resolvingAgainstBaseURL: false) else {
             return apiBaseURL

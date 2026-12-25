@@ -97,8 +97,8 @@ enum AuthFlowTokenKind {
 //   1. Soft-delete users/courses (set a `deletedAt` timestamp)
 //      before hard-deleting, with a grace period.
 //   2. Exporting or archiving data before deletion.
-//   3. Restricting hard-delete to an admin-only maintenance path
-//      that requires explicit confirmation.
+//   3. `npm run erase`, which also removes the stored recordings.
+//      Deleting rows by hand leaves those files behind.
 // ────────────────────────────────────────────────────────────────────
 
 model User {
@@ -130,7 +130,6 @@ model Membership {
   course       Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@id([userId, courseId])
-  @@index([userId])
   @@index([courseId])
 }
 
@@ -160,9 +159,7 @@ model PracticeEntry {
   feedback       Feedback[]
   captureMarkers CaptureMarker[]
 
-  @@index([courseId])
   @@index([studentId])
-  @@index([status])
   @@index([courseId, studentId, practiceDate(sort: Desc), createdAt(sort: Desc), id(sort: Desc)], map: "PracticeEntry_student_cursor_idx")
   @@index([courseId, status, practiceDate(sort: Desc), createdAt(sort: Desc), id(sort: Desc)], map: "PracticeEntry_teacher_cursor_idx")
 }
@@ -173,21 +170,21 @@ model PracticeEntry {
 model DeletedEntryTombstone {
   id        String   @id
   deletedAt DateTime @default(now())
-
-  @@index([deletedAt])
 }
 
 model Artifact {
-  id                String       @id
-  entryId           String
-  type              ArtifactType
-  durationSeconds   Int
-  createdAt         DateTime     @default(now())
-  uploadState       UploadState  @default(pending)
-  storageKey        String?
-  expectedSizeBytes Int?
-  uploadExpiresAt   DateTime?
-  failedAt          DateTime?
+  id                 String       @id
+  entryId            String
+  type               ArtifactType
+  durationSeconds    Int
+  createdAt          DateTime     @default(now())
+  uploadState        UploadState  @default(pending)
+  storageKey         String?
+  expectedSizeBytes  Int?
+  uploadExpiresAt    DateTime?
+  failedAt           DateTime?
+  /// When everyone in this video agreed to it. Only videos have it.
+  consentConfirmedAt DateTime?
 
   entry          PracticeEntry           @relation(fields: [entryId], references: [id], onDelete: Cascade)
   captureMarkers CaptureMarker[]
@@ -327,7 +324,6 @@ model Feedback {
 
   @@index([targetId, targetType])
   @@index([teacherId])
-  @@index([entryId])
   @@index([entryId, createdAt, id])
 }
 
@@ -343,13 +339,16 @@ model Marker {
 }
 
 model RefreshToken {
-  id        String    @id
-  userId    String
-  familyId  String
-  tokenHash String    @unique
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
+  id           String    @id
+  userId       String
+  familyId     String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  /// The token issued in exchange for this one. Cleared once a lost answer was made good, so that
+  /// a used token gets one second chance at most.
+  replacedById String?
+  createdAt    DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

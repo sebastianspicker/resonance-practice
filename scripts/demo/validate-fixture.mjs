@@ -137,6 +137,13 @@ function validateSubmittedEntries(rootFixture) {
         .length >= 2,
       "Expected at least two submitted entries",
     );
+    for (const entry of rootFixture.entries.filter((item) => item.status !== "draft")) {
+      const artifacts = (rootFixture.artifacts ?? []).filter((item) => item.entryId === entry.id);
+      assert(
+        artifacts.every((artifact) => artifact.uploadState === "uploaded"),
+        `Entry ${entry.id} is ${entry.status}, so its recordings must be uploaded`,
+      );
+    }
   }
 }
 

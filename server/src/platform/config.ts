@@ -60,12 +60,23 @@ function booleanEnv(name: string, fallback: boolean): boolean {
   throw new Error(`${name} must be "true" or "false".`);
 }
 
+function integerEnv(name: string, fallback: number, min: number, max: number): number {
+  const value = Number(process.env[name] ?? fallback);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`${name} must be an integer between ${min} and ${max}.`);
+  }
+  return value;
+}
+
 type AuthMode = 'dev' | 'prod';
 
 function readAuthMode(): AuthMode {
   const mode = process.env.AUTH_MODE ?? 'prod';
   if (mode !== 'dev' && mode !== 'prod') {
     throw new Error('AUTH_MODE must be "dev" or "prod"');
+  }
+  if (mode === 'dev' && process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_MODE=dev must not be used with NODE_ENV=production.');
   }
   return mode;
 }
@@ -206,6 +217,11 @@ export const config = {
   accessTokenTtlMinutes: Number(process.env.ACCESS_TOKEN_TTL_MINUTES ?? 15),
   refreshTokenTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 7),
   dependencyTimeoutMs: Number(process.env.DEPENDENCY_TIMEOUT_MS ?? 10_000),
+  /** Requests per minute from one network address. A campus often shares a single address. */
+  rateLimits: {
+    apiPerAddress: integerEnv('API_RATE_LIMIT_PER_ADDRESS', 1000, 1, 100_000),
+    authPerAddress: integerEnv('AUTH_RATE_LIMIT_PER_ADDRESS', 60, 1, 10_000),
+  },
   s3: {
     endpoint: requireEnv('S3_ENDPOINT'),
     region: process.env.S3_REGION ?? 'us-east-1',
@@ -293,10 +309,6 @@ try {
   throw new Error('APP_AUTH_REDIRECT_URI must be an absolute URL.');
 }
 
-if (config.authMode === 'prod' && config.corsOrigins.length === 0) {
-  throw new Error('Production requires CORS_ORIGINS to be configured');
-}
-
 if (config.authMode === 'prod') {
   requireProductionHttps('S3_ENDPOINT', config.s3.endpoint);
 }
@@ -353,10 +365,12 @@ export const limits = {
   maxMarkerTimeSeconds: 28_800,
   /** Maximum length of auth code string */
   maxAuthCodeLength: 2048,
-  /** Rate-limit for auth endpoints: max requests per window */
-  authRateLimitMax: 10,
+  /** Requests per minute for one signed-in user, whatever their address */
+  userRateLimitMax: 100,
   /** Rate-limit window for auth endpoints */
   authRateLimitWindow: '1 minute',
-  /** Maximum upload size for a single artifact in bytes (100 MB) */
-  maxUploadSizeBytes: 104_857_600,
+  /** Maximum upload size for a single artifact in bytes (300 MiB, about 45 minutes of video) */
+  maxUploadSizeBytes: 314_572_800,
+  /** Shortest time for checking and copying one uploaded file inside the storage service */
+  minCompletionTimeoutMs: 30_000,
 } as const;

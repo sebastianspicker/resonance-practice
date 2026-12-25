@@ -14,6 +14,7 @@ struct LocalProfileLifecycle {
         let removeExports: () throws -> Void
         let hasExports: () throws -> Bool
         let removeCalendarSubscription: () throws -> Void
+        let clearHTTPCache: () -> Void
         let localDataOwner: () throws -> String?
         let setLocalDataOwner: (String) throws -> Void
         let removeLocalDataOwner: () throws -> Void
@@ -41,6 +42,7 @@ struct LocalProfileLifecycle {
             removeExports: { try FileStore.removeAllExports() },
             hasExports: { try FileStore.hasStoredExports() },
             removeCalendarSubscription: { try CalendarSubscriptionStore.removeStoredURL() },
+            clearHTTPCache: { URLCache.shared.removeAllCachedResponses() },
             localDataOwner: ownerStore.read,
             setLocalDataOwner: ownerStore.write,
             removeLocalDataOwner: ownerStore.remove,
@@ -79,6 +81,15 @@ struct LocalProfileLifecycle {
         }
     }
 
+    /// Ends the session and leaves entries, recordings and queued work for the same person's return.
+    /// Generated PDFs go, because they can be made again.
+    func signOutKeepingLocalData() async throws {
+        await dependencies.cancelAndWaitForProcessing()
+        let signedOutSession = try dependencies.clearLocalCredentials()
+        defer { dependencies.revokeRemoteSession(signedOutSession) }
+        try dependencies.removeExports()
+    }
+
     /// Performs the destructive sign-out path after in-flight sync work has been quiesced.
     func signOutAndDeleteLocalData() async throws {
         await dependencies.cancelAndWaitForProcessing()
@@ -98,6 +109,8 @@ struct LocalProfileLifecycle {
         try dependencies.saveChanges()
         try verifyNoLocalUserData()
         try dependencies.removeCalendarSubscription()
+        // Earlier versions let the system cache server answers.
+        dependencies.clearHTTPCache()
     }
 
     private func verifyNoLocalUserData() throws {

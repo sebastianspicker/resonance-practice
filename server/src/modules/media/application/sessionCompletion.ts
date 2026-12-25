@@ -14,6 +14,7 @@ import {
   finalizeArtifactCompletionClaim,
   releaseArtifactCompletionClaim,
 } from './completionClaims.js';
+import { completionTimeoutMs } from './completionLease.js';
 import { assertSupportedMediaContainer, expectedContentType } from './mediaValidation.js';
 
 export async function completeArtifactSession(
@@ -39,7 +40,7 @@ async function copyArtifactCompletionClaim(
   s3: S3Client,
   sessionId: string,
   claim: ArtifactCompletionClaim,
-  timeoutMs = config.dependencyTimeoutMs
+  timeoutMs = completionTimeoutMs()
 ) {
   try {
     await withDeadline(

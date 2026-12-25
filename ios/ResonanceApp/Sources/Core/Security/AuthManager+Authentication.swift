@@ -21,7 +21,7 @@ extension AuthManager {
     } catch {
       Self.logger.error("Failed to load the stored auth session: \(error.localizedDescription)")
       session = nil
-      authError = "Sign-in blocked: local credential state could not be verified."
+      authError = AuthManager.unverifiedCredentialsMessage
     }
   }
 
@@ -69,7 +69,11 @@ extension AuthManager {
       handleUnexpectedAuthenticationCallback()
       return
     }
-    guard let code = authorizationCode(from: callbackURL) else {
+    if let reason = queryValue("error", in: callbackURL) {
+      handleDeclinedSignIn(reason: reason)
+      return
+    }
+    guard let code = queryValue("code", in: callbackURL) else {
       handleMissingAuthorizationCode(in: callbackURL)
       return
     }
@@ -86,8 +90,15 @@ extension AuthManager {
     isAuthenticating = false
     Self.logger.error("Authentication session error: \(error.localizedDescription)")
     if (error as? ASWebAuthenticationSessionError)?.code != .canceledLogin {
-      authError = "Sign-in failed: \(error.localizedDescription)"
+      authError = SignInFailure(error).message
     }
+  }
+
+  private func handleDeclinedSignIn(reason: String) {
+    authAttemptID = nil
+    pendingCodeVerifier = nil
+    isAuthenticating = false
+    authError = SignInFailure(callbackReason: reason).message
   }
 
   func handleMissingAuthenticationCallback() {
@@ -95,7 +106,7 @@ extension AuthManager {
     pendingCodeVerifier = nil
     isAuthenticating = false
     Self.logger.error("Auth callback returned no URL and no error")
-    authError = "Sign-in failed: no response received"
+    authError = SignInFailure.serverProblem(reference: nil).message
   }
 
   func handleMissingAuthorizationCode(in callbackURL: URL) {
@@ -105,7 +116,7 @@ extension AuthManager {
     Self.logger.warning(
       "Auth callback URL missing 'code' parameter: \(callbackURL.absoluteString, privacy: .private)"
     )
-    authError = "Sign-in failed: authorization code missing from callback"
+    authError = SignInFailure.serverProblem(reference: nil).message
   }
 
   func handleUnexpectedAuthenticationCallback() {
@@ -113,7 +124,7 @@ extension AuthManager {
     pendingCodeVerifier = nil
     isAuthenticating = false
     Self.logger.warning("Rejected authentication callback that did not match the configured route")
-    authError = "Sign-in failed: invalid callback"
+    authError = SignInFailure.serverProblem(reference: nil).message
   }
 
   func handleMissingCodeVerifier() {
@@ -121,12 +132,12 @@ extension AuthManager {
     pendingCodeVerifier = nil
     isAuthenticating = false
     Self.logger.error("Sign-in callback arrived without a pending PKCE verifier")
-    authError = "Sign-in failed: secure sign-in state was lost"
+    authError = SignInFailure.expired.message
   }
 
-  func authorizationCode(from callbackURL: URL) -> String? {
+  private func queryValue(_ name: String, in callbackURL: URL) -> String? {
     URLComponents(url: callbackURL, resolvingAgainstBaseURL: false)?.queryItems?.first {
-      $0.name == "code"
+      $0.name == name
     }?.value
   }
 
@@ -150,7 +161,7 @@ extension AuthManager {
         self.pendingCodeVerifier = nil
         self.isAuthenticating = false
         Self.logger.error("Auth code exchange or persistence failed: \(error.localizedDescription)")
-        self.authError = "Sign-in failed: local credentials could not be saved"
+        self.authError = SignInFailure(error).message
       }
     }
   }
@@ -162,23 +173,26 @@ extension AuthManager {
     isAuthenticating = false
     if let error {
       Self.logger.error("Failed to prepare secure sign-in state: \(error.localizedDescription)")
-      authError = "Sign-in failed: unable to prepare secure sign-in"
+      authError = SignInFailure.credentialsNotSaved.message
     } else {
       Self.logger.error("Failed to start ASWebAuthenticationSession")
-      authError = "Sign-in failed: unable to open login page"
+      authError = SignInFailure.serverUnreachable.message
     }
   }
 
   /// Revokes local and remote credentials while preserving the session when secure deletion fails.
-  func signOut() {
+  ///
+  /// After the server refused the refresh token there is nothing left to revoke. Asking anyway would
+  /// end the sessions on the person's other devices.
+  func signOut(revokingRemoteSession: Bool = true) {
     let currentSession: AuthSession?
     do { currentSession = try clearLocalSessionReturningPreviousSession() } catch {
       Self.logger.error(
         "Failed to remove local credentials during sign-out: \(error.localizedDescription)")
-      authError = "Sign-out failed: local credentials could not be removed."
+      authError = String(localized: "You could not be signed out. Unlock the device and try again.")
       return
     }
-    revokeRemoteSession(currentSession)
+    if revokingRemoteSession { revokeRemoteSession(currentSession) }
   }
 
   func revokeRemoteSession(_ currentSession: AuthSession?) {

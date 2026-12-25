@@ -1,0 +1,5362 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ of %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ von %@"
+          }
+        }
+      }
+    },
+    "%@ to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bis %@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "shouldTranslate" : false
+    },
+    "%@, %@: %@. The recording and all its feedback are deleted for everyone and cannot be recovered." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@: %@. Die Aufnahme und alle Rückmeldungen dazu werden für alle gelöscht und lassen sich nicht wiederherstellen."
+          }
+        }
+      }
+    },
+    "%@. %@" : {
+      "shouldTranslate" : false
+    },
+    "%lld changes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderung"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderungen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld changes being sent" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change being sent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes being sent"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderung wird gesendet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderungen werden gesendet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld changes not sent" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change not sent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes not sent"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderung nicht gesendet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Änderungen nicht gesendet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld drafts are not included." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld draft is not included."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld drafts are not included."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Entwurf ist nicht enthalten."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Entwürfe sind nicht enthalten."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld entries" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Eintrag"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einträge"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld entries not sent" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry not sent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries not sent"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Eintrag nicht gesendet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einträge nicht gesendet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld events were left out because they could not be read." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld event was left out because it could not be read."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld events were left out because they could not be read."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Termin fehlt, weil er nicht gelesen werden konnte."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Termine fehlen, weil sie nicht gelesen werden konnten."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld feedback drafts" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld feedback draft"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld feedback drafts"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Entwurf einer Rückmeldung"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Entwürfe von Rückmeldungen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld marks" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mark"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld marks"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Marke"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Marken"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld minutes left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes left"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Minuten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld Zeichen"
+          }
+        }
+      }
+    },
+    "%lld recordings" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recording"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld recordings"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufnahme"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufnahmen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld seconds left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld second left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seconds left"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Sekunde"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "noch %lld Sekunden"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld submissions" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld submission"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld submissions"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einreichung"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einreichungen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld submissions loaded, there are more" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld submission loaded, there are more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld submissions loaded, there are more"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einreichung geladen, es gibt weitere"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einreichungen geladen, es gibt weitere"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A change to this entry has to be sent first. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuerst muss eine Änderung an diesem Eintrag gesendet werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "A recording of this entry has not been transferred yet. Send it again or remove it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Aufnahme dieses Eintrags wurde noch nicht übertragen. Sende sie erneut oder entferne sie."
+          }
+        }
+      }
+    },
+    "A submission was not deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Einreichung wurde nicht gelöscht."
+          }
+        }
+      }
+    },
+    "Account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        }
+      }
+    },
+    "Add a note to every mark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibe zu jeder Marke eine Notiz."
+          }
+        }
+      }
+    },
+    "Add another video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiteres Video hinzufügen"
+          }
+        }
+      }
+    },
+    "After you submit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Einreichen"
+          }
+        }
+      }
+    },
+    "All day" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganztägig"
+          }
+        }
+      }
+    },
+    "All day, %@ to %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganztägig, %@ bis %@"
+          }
+        }
+      }
+    },
+    "Allow the camera in Settings to film a lesson." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube in den Einstellungen die Kamera, um Unterricht zu filmen."
+          }
+        }
+      }
+    },
+    "Allow the microphone in Settings to record. Your draft is saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube in den Einstellungen das Mikrofon, um aufzunehmen. Dein Entwurf ist gesichert."
+          }
+        }
+      }
+    },
+    "An entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Eintrag"
+          }
+        }
+      }
+    },
+    "Another app or a call is using the camera or the microphone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere App oder ein Anruf verwendet gerade Kamera oder Mikrofon."
+          }
+        }
+      }
+    },
+    "Audio recordings are sent to your institution’s server as soon as you are online, lesson videos when you submit the entry. Teachers see an entry only after you submit it. Resonance collects no usage data." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonaufnahmen werden an den Server deiner Hochschule gesendet, sobald du online bist, Unterrichtsvideos beim Einreichen. Lehrende sehen einen Eintrag erst, wenn du ihn einreichst. Resonance erhebt keine Nutzungsdaten."
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        }
+      }
+    },
+    "Back 5 seconds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Sekunden zurück"
+          }
+        }
+      }
+    },
+    "Back to draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zum Entwurf"
+          }
+        }
+      }
+    },
+    "Being deleted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gelöscht"
+          }
+        }
+      }
+    },
+    "Being sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gesendet"
+          }
+        }
+      }
+    },
+    "Calendar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender"
+          }
+        }
+      }
+    },
+    "Calendar link" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalenderlink"
+          }
+        }
+      }
+    },
+    "Calendar not loaded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender nicht geladen"
+          }
+        }
+      }
+    },
+    "Calendar removed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender entfernt"
+          }
+        }
+      }
+    },
+    "Calendar updated" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender aktualisiert"
+          }
+        }
+      }
+    },
+    "Camera view" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildausschnitt"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderung"
+          }
+        }
+      }
+    },
+    "Change the time of mark %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit der Marke %@ ändern"
+          }
+        }
+      }
+    },
+    "Changed on another device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf einem anderen Gerät geändert"
+          }
+        }
+      }
+    },
+    "Changes that have not reached the server appear here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen, die noch nicht auf dem Server sind, erscheinen hier."
+          }
+        }
+      }
+    },
+    "Changes to the entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen am Eintrag"
+          }
+        }
+      }
+    },
+    "Check the connection, then pull down the course list to try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe die Verbindung und zieh dann die Kursliste nach unten, um es erneut zu versuchen."
+          }
+        }
+      }
+    },
+    "Choose a course from the list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Kurs aus der Liste."
+          }
+        }
+      }
+    },
+    "Choose a period" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraum wählen"
+          }
+        }
+      }
+    },
+    "Choose a status to send." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle zum Senden einen Status."
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        }
+      }
+    },
+    "Comment" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommentar"
+          }
+        }
+      }
+    },
+    "Confirm first that everyone agrees" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätige zuerst, dass alle einverstanden sind"
+          }
+        }
+      }
+    },
+    "Confirm first that everyone in the recording agrees." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätige zuerst, dass alle Aufgenommenen einverstanden sind."
+          }
+        }
+      }
+    },
+    "Confirmed on %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätigt am %@"
+          }
+        }
+      }
+    },
+    "Connect to the internet and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde dich mit dem Internet und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Consent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einverständnis"
+          }
+        }
+      }
+    },
+    "Continue to submission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter zum Einreichen"
+          }
+        }
+      }
+    },
+    "Continue with the saved recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit der gesicherten Aufnahme weiter"
+          }
+        }
+      }
+    },
+    "Course" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurs"
+          }
+        }
+      }
+    },
+    "Course unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurs nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Courses" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurse"
+          }
+        }
+      }
+    },
+    "Courses could not be loaded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurse konnten nicht geladen werden"
+          }
+        }
+      }
+    },
+    "Create PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF erstellen"
+          }
+        }
+      }
+    },
+    "Date" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datum"
+          }
+        }
+      }
+    },
+    "Delete and film again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen und neu filmen"
+          }
+        }
+      }
+    },
+    "Delete entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag löschen"
+          }
+        }
+      }
+    },
+    "Delete everything on this device?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles auf diesem Gerät löschen?"
+          }
+        }
+      }
+    },
+    "Delete for good" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endgültig löschen"
+          }
+        }
+      }
+    },
+    "Delete submission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichung löschen"
+          }
+        }
+      }
+    },
+    "Delete the data and continue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten löschen und fortfahren"
+          }
+        }
+      }
+    },
+    "Delete the data of the other account?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten des anderen Kontos löschen?"
+          }
+        }
+      }
+    },
+    "Delete this entry?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Eintrag löschen?"
+          }
+        }
+      }
+    },
+    "Delete this recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aufnahme löschen"
+          }
+        }
+      }
+    },
+    "Delete this submission?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einreichung löschen?"
+          }
+        }
+      }
+    },
+    "Delete video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video löschen"
+          }
+        }
+      }
+    },
+    "Deleting removes the copies on this device. They stay on the server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelöscht werden nur die Kopien auf diesem Gerät. Auf dem Server bleibt alles erhalten."
+          }
+        }
+      }
+    },
+    "Deletion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschung"
+          }
+        }
+      }
+    },
+    "Demonstration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vormachen"
+          }
+        }
+      }
+    },
+    "Discard change" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderung verwerfen"
+          }
+        }
+      }
+    },
+    "Discard draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwurf verwerfen"
+          }
+        }
+      }
+    },
+    "Discard entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag verwerfen"
+          }
+        }
+      }
+    },
+    "Discard this change?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Änderung verwerfen?"
+          }
+        }
+      }
+    },
+    "Discard this draft?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Entwurf verwerfen?"
+          }
+        }
+      }
+    },
+    "Discard this entry?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Eintrag verwerfen?"
+          }
+        }
+      }
+    },
+    "Discard your changes?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Änderungen verwerfen?"
+          }
+        }
+      }
+    },
+    "Does everyone in this video agree?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sind alle in diesem Video einverstanden?"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "Draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwurf"
+          }
+        }
+      }
+    },
+    "Draft on this device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwurf auf diesem Gerät"
+          }
+        }
+      }
+    },
+    "Duration: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dauer: %@"
+          }
+        }
+      }
+    },
+    "Earlier feedback could not be loaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frühere Rückmeldungen konnten nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Edit details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben ändern"
+          }
+        }
+      }
+    },
+    "Ensemble" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensemble"
+          }
+        }
+      }
+    },
+    "Enter a calendar link that starts with https:// or webcal://." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einen Kalenderlink ein, der mit https:// oder webcal:// beginnt."
+          }
+        }
+      }
+    },
+    "Enter minutes between 0 and 480." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib Minuten zwischen 0 und 480 ein."
+          }
+        }
+      }
+    },
+    "Enter times as minutes and seconds, for example 1:24." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib Zeiten als Minuten und Sekunden an, zum Beispiel 1:24."
+          }
+        }
+      }
+    },
+    "Entries and recordings of two people are never mixed. Sign out to leave everything as it is." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge und Aufnahmen zweier Personen werden nie vermischt. Melde dich ab, damit alles so bleibt, wie es ist."
+          }
+        }
+      }
+    },
+    "Entry actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen für den Eintrag"
+          }
+        }
+      }
+    },
+    "Entry not saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag nicht gesichert"
+          }
+        }
+      }
+    },
+    "Event without a title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termin ohne Titel"
+          }
+        }
+      }
+    },
+    "Everyone agrees" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle sind einverstanden"
+          }
+        }
+      }
+    },
+    "Everyone who can be seen or heard agrees to a video that only the teachers of this course review. For minors, a parent or guardian has agreed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle, die zu sehen oder zu hören sind, sind mit einem Video einverstanden, das nur die Lehrenden dieses Kurses ansehen. Für Minderjährige hat ein Elternteil oder eine sorgeberechtigte Person zugestimmt."
+          }
+        }
+      }
+    },
+    "Everyone who can be seen or heard agrees. For minors, a parent or guardian has agreed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle, die zu sehen oder zu hören sind, sind einverstanden. Für Minderjährige hat ein Elternteil oder eine sorgeberechtigte Person zugestimmt."
+          }
+        }
+      }
+    },
+    "Everyone who can be seen or heard has agreed to this recording. For minors, a parent or guardian has agreed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle, die zu sehen oder zu hören sind, haben der Aufnahme zugestimmt. Für Minderjährige hat ein Elternteil oder eine sorgeberechtigte Person zugestimmt."
+          }
+        }
+      }
+    },
+    "Everything has arrived" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles ist angekommen"
+          }
+        }
+      }
+    },
+    "Everything has arrived." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles ist angekommen."
+          }
+        }
+      }
+    },
+    "Everything is saved on this device and sent when you are connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles ist auf diesem Gerät gesichert und wird gesendet, sobald du verbunden bist."
+          }
+        }
+      }
+    },
+    "Everything on this device has been sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles auf diesem Gerät wurde gesendet"
+          }
+        }
+      }
+    },
+    "Export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren"
+          }
+        }
+      }
+    },
+    "Feedback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung"
+          }
+        }
+      }
+    },
+    "Feedback drafts stay on this device until you send them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwürfe von Rückmeldungen bleiben auf diesem Gerät, bis du sie sendest."
+          }
+        }
+      }
+    },
+    "Feedback for %@ is waiting to send" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung für %@ wartet auf das Senden"
+          }
+        }
+      }
+    },
+    "Feedback for %@ saved. Next: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung für %@ gesichert. Als Nächstes: %@"
+          }
+        }
+      }
+    },
+    "Feedback for %@ saved. No other submission is waiting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung für %@ gesichert. Keine weitere Einreichung wartet."
+          }
+        }
+      }
+    },
+    "Feedback for %@ was not sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung für %@ wurde nicht gesendet"
+          }
+        }
+      }
+    },
+    "Feedback for %@ was saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung für %@ gesichert"
+          }
+        }
+      }
+    },
+    "Feedback from %@, %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung von %@, %@"
+          }
+        }
+      }
+    },
+    "Feedback not sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung nicht gesendet"
+          }
+        }
+      }
+    },
+    "Feedback received" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung da"
+          }
+        }
+      }
+    },
+    "Feedback saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung gesichert"
+          }
+        }
+      }
+    },
+    "Feedback sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung gesendet"
+          }
+        }
+      }
+    },
+    "Feedback waiting to send" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung wartet auf Senden"
+          }
+        }
+      }
+    },
+    "Feedback was not sent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Rückmeldung wurde nicht gesendet."
+          }
+        }
+      }
+    },
+    "Film again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu filmen"
+          }
+        }
+      }
+    },
+    "Film lesson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht filmen"
+          }
+        }
+      }
+    },
+    "Film or import a lesson video before submitting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme oder importiere vor dem Einreichen ein Unterrichtsvideo."
+          }
+        }
+      }
+    },
+    "Filming" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme läuft"
+          }
+        }
+      }
+    },
+    "Filming was interrupted at %@. Everything up to there is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Filmen wurde bei %@ unterbrochen. Alles bis dahin ist erhalten."
+          }
+        }
+      }
+    },
+    "Films until you stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmt, bis du stoppst"
+          }
+        }
+      }
+    },
+    "For a device that you hand on or share. It removes entries, recordings and the calendar subscription from this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für ein Gerät, das du weitergibst oder teilst. Entfernt Einträge, Aufnahmen und das Kalenderabo von diesem Gerät."
+          }
+        }
+      }
+    },
+    "Forward 5 seconds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 Sekunden vor"
+          }
+        }
+      }
+    },
+    "From" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von"
+          }
+        }
+      }
+    },
+    "From Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Dateien"
+          }
+        }
+      }
+    },
+    "From Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Fotos"
+          }
+        }
+      }
+    },
+    "Goal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel"
+          }
+        }
+      }
+    },
+    "Group" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe"
+          }
+        }
+      }
+    },
+    "Group work" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppenarbeit"
+          }
+        }
+      }
+    },
+    "Guided practice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angeleitetes Üben"
+          }
+        }
+      }
+    },
+    "Hands and instrument" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hände und Instrument"
+          }
+        }
+      }
+    },
+    "Hide guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfslinien aus"
+          }
+        }
+      }
+    },
+    "Import video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video importieren"
+          }
+        }
+      }
+    },
+    "In this report" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Bericht"
+          }
+        }
+      }
+    },
+    "Include drafts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwürfe aufnehmen"
+          }
+        }
+      }
+    },
+    "Instrument close-up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrument von Nahem"
+          }
+        }
+      }
+    },
+    "It is not sent. What is on this device stays here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie wird nicht gesendet. Was auf diesem Gerät ist, bleibt hier."
+          }
+        }
+      }
+    },
+    "Keep as draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Entwurf behalten"
+          }
+        }
+      }
+    },
+    "Keep each note to %lld characters or fewer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Notiz darf höchstens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "Keep editing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter bearbeiten"
+          }
+        }
+      }
+    },
+    "Keep filming" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter filmen"
+          }
+        }
+      }
+    },
+    "Keep mine as new draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine als neuen Entwurf behalten"
+          }
+        }
+      }
+    },
+    "Keep recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter aufnehmen"
+          }
+        }
+      }
+    },
+    "Keep submission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichung behalten"
+          }
+        }
+      }
+    },
+    "Keep the comment to %lld characters or fewer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kommentar darf höchstens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "Keep the reflection to %lld characters or fewer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Reflexion darf höchstens %lld Zeichen lang sein."
+          }
+        }
+      }
+    },
+    "Kind" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Art"
+          }
+        }
+      }
+    },
+    "Last 30 days" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 30 Tage"
+          }
+        }
+      }
+    },
+    "Last 6 months" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 6 Monate"
+          }
+        }
+      }
+    },
+    "Last 7 days" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 7 Tage"
+          }
+        }
+      }
+    },
+    "Learners" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lernende"
+          }
+        }
+      }
+    },
+    "Less than 400 MB are free on this device. Free some space before filming." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät sind weniger als 400 MB frei. Schaffe vor dem Filmen Platz."
+          }
+        }
+      }
+    },
+    "Less than 200 MB are free on this device. Free some space before recording." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät sind weniger als 200 MB frei. Schaffe vor der Aufnahme Platz."
+          }
+        }
+      }
+    },
+    "Load a recording to set a mark." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade eine Aufnahme, um eine Marke zu setzen."
+          }
+        }
+      }
+    },
+    "Load more feedback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Rückmeldungen laden"
+          }
+        }
+      }
+    },
+    "Load more submissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Einreichungen laden"
+          }
+        }
+      }
+    },
+    "Loading courses" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurse werden geladen"
+          }
+        }
+      }
+    },
+    "Loading events" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine werden geladen"
+          }
+        }
+      }
+    },
+    "Loading feedback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung wird geladen"
+          }
+        }
+      }
+    },
+    "Loading more submissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Einreichungen werden geladen"
+          }
+        }
+      }
+    },
+    "Loading submissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichungen werden geladen"
+          }
+        }
+      }
+    },
+    "Loading the recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme wird geladen"
+          }
+        }
+      }
+    },
+    "Mark %@ at %@: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marke %@ bei %@: %@"
+          }
+        }
+      }
+    },
+    "Mark %@ set at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marke %@ bei %@ gesetzt"
+          }
+        }
+      }
+    },
+    "Marks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marken"
+          }
+        }
+      }
+    },
+    "Marks can be placed up to %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marken sind bis %@ möglich."
+          }
+        }
+      }
+    },
+    "Marks in the recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marken in der Aufnahme"
+          }
+        }
+      }
+    },
+    "Marks set by the student" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von der studierenden Person gesetzte Marken"
+          }
+        }
+      }
+    },
+    "Microphone level" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofonpegel"
+          }
+        }
+      }
+    },
+    "Minutes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuten"
+          }
+        }
+      }
+    },
+    "Minutes and seconds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuten und Sekunden"
+          }
+        }
+      }
+    },
+    "Musical example" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musikalisches Beispiel"
+          }
+        }
+      }
+    },
+    "Needs revision" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überarbeiten"
+          }
+        }
+      }
+    },
+    "Never sent: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie gesendet: %@"
+          }
+        }
+      }
+    },
+    "New entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Eintrag"
+          }
+        }
+      }
+    },
+    "New feedback could not be loaded. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Rückmeldungen konnten nicht geladen werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "New submissions appear here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Einreichungen erscheinen hier."
+          }
+        }
+      }
+    },
+    "Next goal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Ziel"
+          }
+        }
+      }
+    },
+    "Next submission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Einreichung"
+          }
+        }
+      }
+    },
+    "No course selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Kurs ausgewählt"
+          }
+        }
+      }
+    },
+    "No courses yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Kurse"
+          }
+        }
+      }
+    },
+    "No entries yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Einträge"
+          }
+        }
+      }
+    },
+    "No reflection was added." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde keine Reflexion geschrieben."
+          }
+        }
+      }
+    },
+    "No reviewed submissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine beantworteten Einreichungen"
+          }
+        }
+      }
+    },
+    "No secure connection to the server was possible. Check the network you are using." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es war keine sichere Verbindung zum Server möglich. Prüfe das Netz, das du verwendest."
+          }
+        }
+      }
+    },
+    "No server address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Serveradresse"
+          }
+        }
+      }
+    },
+    "No upcoming events." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine kommenden Termine."
+          }
+        }
+      }
+    },
+    "Not deleted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gelöscht"
+          }
+        }
+      }
+    },
+    "Not sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gesendet"
+          }
+        }
+      }
+    },
+    "Not submitted yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht eingereicht"
+          }
+        }
+      }
+    },
+    "Note" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz"
+          }
+        }
+      }
+    },
+    "Note for mark %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notiz zur Marke %@"
+          }
+        }
+      }
+    },
+    "Nothing has been deleted. Unlock the device and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts gelöscht. Entsperre das Gerät und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Nothing is waiting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts wartet"
+          }
+        }
+      }
+    },
+    "Nothing to review" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts zu beantworten"
+          }
+        }
+      }
+    },
+    "Nothing was recorded. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nichts aufgenommen. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        }
+      }
+    },
+    "Offline. %lld changes are sent later." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Offline. %lld change is sent later."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Offline. %lld changes are sent later."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Offline. %lld Änderung wird später gesendet."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Offline. %lld Änderungen werden später gesendet."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Offline. Your work is saved on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Deine Arbeit ist auf diesem Gerät gesichert."
+          }
+        }
+      }
+    },
+    "On this device" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät"
+          }
+        }
+      }
+    },
+    "On track" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf gutem Weg"
+          }
+        }
+      }
+    },
+    "One recording could not be sent. Remove it or try it again before submitting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Aufnahme konnte nicht gesendet werden. Entferne sie oder sende sie erneut, bevor du einreichst."
+          }
+        }
+      }
+    },
+    "One video can be about %lld minutes long." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Video kann etwa %lld Minuten lang sein."
+          }
+        }
+      }
+    },
+    "Only the student and the teachers of this course see the feedback." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die studierende Person und die Lehrenden dieses Kurses sehen die Rückmeldung."
+          }
+        }
+      }
+    },
+    "Only this course reviews the video. A draft can be saved without consent; filming and submitting need it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die Lehrenden dieses Kurses sehen das Video. Ein Entwurf lässt sich ohne Einverständnis sichern, zum Filmen und Einreichen ist es nötig."
+          }
+        }
+      }
+    },
+    "Only you see your entries until you submit them to a course." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur du siehst deine Einträge, bis du sie in einem Kurs einreichst."
+          }
+        }
+      }
+    },
+    "Only you can see it until you submit." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur du kannst es sehen, bis du es einreichst."
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Opening your entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Einträge werden geöffnet"
+          }
+        }
+      }
+    },
+    "Opens the transfer status" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Übertragung"
+          }
+        }
+      }
+    },
+    "Opens this entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet diesen Eintrag"
+          }
+        }
+      }
+    },
+    "Optional" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
+          }
+        }
+      }
+    },
+    "Optional, separated by commas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, mit Kommas getrennt"
+          }
+        }
+      }
+    },
+    "PDF not created" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF nicht erstellt"
+          }
+        }
+      }
+    },
+    "PDF ready to share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF kann geteilt werden"
+          }
+        }
+      }
+    },
+    "Page %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %lld"
+          }
+        }
+      }
+    },
+    "Past events" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergangene Termine"
+          }
+        }
+      }
+    },
+    "Paste the calendar link of your timetable, for example from ASIMUT." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge den Kalenderlink deines Stundenplans ein, zum Beispiel aus ASIMUT."
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraum"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen"
+          }
+        }
+      }
+    },
+    "Play mark %@ from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marke %@ ab %@ abspielen"
+          }
+        }
+      }
+    },
+    "Play or pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen oder anhalten"
+          }
+        }
+      }
+    },
+    "Plays the recording from here" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt die Aufnahme ab hier"
+          }
+        }
+      }
+    },
+    "Position in the recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position in der Aufnahme"
+          }
+        }
+      }
+    },
+    "Practice" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üben"
+          }
+        }
+      }
+    },
+    "Practice report" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übebericht"
+          }
+        }
+      }
+    },
+    "Practice time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übezeit"
+          }
+        }
+      }
+    },
+    "Practice time in minutes, optional" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übezeit in Minuten, optional"
+          }
+        }
+      }
+    },
+    "Prepare recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme vorbereiten"
+          }
+        }
+      }
+    },
+    "Preparing the microphone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon wird vorbereitet"
+          }
+        }
+      }
+    },
+    "Preparing the video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video wird vorbereitet"
+          }
+        }
+      }
+    },
+    "Previous submission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorherige Einreichung"
+          }
+        }
+      }
+    },
+    "Privacy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz"
+          }
+        }
+      }
+    },
+    "Privacy note" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweis zum Datenschutz"
+          }
+        }
+      }
+    },
+    "Question" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frage"
+          }
+        }
+      }
+    },
+    "Ready to record" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit zur Aufnahme"
+          }
+        }
+      }
+    },
+    "Ready to submit?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit zum Einreichen?"
+          }
+        }
+      }
+    },
+    "Record a passage, write down what you noticed and submit it to your course." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm eine Stelle auf, schreib auf, was dir aufgefallen ist, und reiche sie in deinem Kurs ein."
+          }
+        }
+      }
+    },
+    "Record again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu aufnehmen"
+          }
+        }
+      }
+    },
+    "Record another passage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Stelle aufnehmen"
+          }
+        }
+      }
+    },
+    "Record something before submitting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm vor dem Einreichen etwas auf."
+          }
+        }
+      }
+    },
+    "Record what you practise and get feedback at the exact place in the recording." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm auf, was du übst, und erhalte Rückmeldung genau an der Stelle der Aufnahme."
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme"
+          }
+        }
+      }
+    },
+    "Recording %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme %lld"
+          }
+        }
+      }
+    },
+    "Recording actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen für die Aufnahme"
+          }
+        }
+      }
+    },
+    "Recording length %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Länge der Aufnahme %@"
+          }
+        }
+      }
+    },
+    "Recording length: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Länge der Aufnahme: %@"
+          }
+        }
+      }
+    },
+    "Recording not sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme nicht gesendet"
+          }
+        }
+      }
+    },
+    "Recording now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme läuft"
+          }
+        }
+      }
+    },
+    "Recording time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahmezeit"
+          }
+        }
+      }
+    },
+    "Reflection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reflexion"
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren"
+          }
+        }
+      }
+    },
+    "Refresh submissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichungen aktualisieren"
+          }
+        }
+      }
+    },
+    "Reload" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu laden"
+          }
+        }
+      }
+    },
+    "Removal of a recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen einer Aufnahme"
+          }
+        }
+      }
+    },
+    "Remove calendar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender entfernen"
+          }
+        }
+      }
+    },
+    "Remove mark %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marke %@ entfernen"
+          }
+        }
+      }
+    },
+    "Remove recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme entfernen"
+          }
+        }
+      }
+    },
+    "Remove the old sign-in and continue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alte Anmeldung entfernen und fortfahren"
+          }
+        }
+      }
+    },
+    "Remove this recording?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aufnahme entfernen?"
+          }
+        }
+      }
+    },
+    "Replace the video?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video ersetzen?"
+          }
+        }
+      }
+    },
+    "Request ID: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfrage-ID: %@"
+          }
+        }
+      }
+    },
+    "Reviewed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beantwortet"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern"
+          }
+        }
+      }
+    },
+    "Save as draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Entwurf sichern"
+          }
+        }
+      }
+    },
+    "Save link" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link sichern"
+          }
+        }
+      }
+    },
+    "Saved on this device, even without a connection. Only you can see it until you submit." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird auf diesem Gerät gesichert, auch ohne Netz. Bis zum Einreichen siehst nur du den Eintrag."
+          }
+        }
+      }
+    },
+    "Saving" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gesichert"
+          }
+        }
+      }
+    },
+    "Select a submission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Einreichung"
+          }
+        }
+      }
+    },
+    "Send feedback" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückmeldung senden"
+          }
+        }
+      }
+    },
+    "Send now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt senden"
+          }
+        }
+      }
+    },
+    "Sending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gesendet"
+          }
+        }
+      }
+    },
+    "Separate with commas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Kommas trennen"
+          }
+        }
+      }
+    },
+    "Set mark at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marke bei %@ setzen"
+          }
+        }
+      }
+    },
+    "Setting up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichten"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "Share PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF teilen"
+          }
+        }
+      }
+    },
+    "Shorten the goal to 10,000 characters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kürze das Ziel auf 10.000 Zeichen."
+          }
+        }
+      }
+    },
+    "Show guide" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfslinien an"
+          }
+        }
+      }
+    },
+    "Sign in again to delete this entry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich wieder an, um diesen Eintrag zu löschen."
+          }
+        }
+      }
+    },
+    "Sign in again to play this recording." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich wieder an, um diese Aufnahme abzuspielen."
+          }
+        }
+      }
+    },
+    "Sign in with your university account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Hochschulkonto anmelden"
+          }
+        }
+      }
+    },
+    "Sign out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden"
+          }
+        }
+      }
+    },
+    "Sign out and delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden und löschen"
+          }
+        }
+      }
+    },
+    "Sign out and delete data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden und Daten löschen"
+          }
+        }
+      }
+    },
+    "Sign out?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abmelden?"
+          }
+        }
+      }
+    },
+    "Sign-in is not set up correctly on the server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung ist auf dem Server nicht richtig eingerichtet."
+          }
+        }
+      }
+    },
+    "Signed in as" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angemeldet als"
+          }
+        }
+      }
+    },
+    "Signing in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung läuft"
+          }
+        }
+      }
+    },
+    "Signing out also ends your sessions on other devices." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Abmelden enden auch deine Sitzungen auf anderen Geräten."
+          }
+        }
+      }
+    },
+    "Something went wrong" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas hat nicht geklappt"
+          }
+        }
+      }
+    },
+    "Start filming" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmen starten"
+          }
+        }
+      }
+    },
+    "Start recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme starten"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritt %lld von %lld: %@"
+          }
+        }
+      }
+    },
+    "Stop and save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen und sichern"
+          }
+        }
+      }
+    },
+    "Stop and save this recording?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme stoppen und sichern?"
+          }
+        }
+      }
+    },
+    "Stop filming and delete the video?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmen stoppen und das Video löschen?"
+          }
+        }
+      }
+    },
+    "Student response" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort der Lernenden"
+          }
+        }
+      }
+    },
+    "Students at work" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lernende arbeiten"
+          }
+        }
+      }
+    },
+    "Submission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichung"
+          }
+        }
+      }
+    },
+    "Submission actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen für die Einreichung"
+          }
+        }
+      }
+    },
+    "Submissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichungen"
+          }
+        }
+      }
+    },
+    "Submissions could not be loaded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichungen konnten nicht geladen werden"
+          }
+        }
+      }
+    },
+    "Submissions you have answered appear here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichungen, die du beantwortet hast, erscheinen hier."
+          }
+        }
+      }
+    },
+    "Submit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einreichen"
+          }
+        }
+      }
+    },
+    "Submitted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingereicht"
+          }
+        }
+      }
+    },
+    "Switch course" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurs wechseln"
+          }
+        }
+      }
+    },
+    "Tags" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlagwörter"
+          }
+        }
+      }
+    },
+    "Tags: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlagwörter: %@"
+          }
+        }
+      }
+    },
+    "Take the other version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Fassung übernehmen"
+          }
+        }
+      }
+    },
+    "Tap a word to set a mark at this moment." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf ein Wort, um in diesem Moment eine Marke zu setzen."
+          }
+        }
+      }
+    },
+    "Teacher" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehrperson"
+          }
+        }
+      }
+    },
+    "Teacher and learners" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lehrperson und Lernende"
+          }
+        }
+      }
+    },
+    "Teaching lesson" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterricht"
+          }
+        }
+      }
+    },
+    "The calendar is too large to load." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kalender ist zu groß zum Laden."
+          }
+        }
+      }
+    },
+    "The calendar link could not be removed. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kalenderlink konnte nicht entfernt werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "The calendar server answered with error %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kalenderserver meldet den Fehler %lld."
+          }
+        }
+      }
+    },
+    "The camera is not available right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kamera ist gerade nicht verfügbar."
+          }
+        }
+      }
+    },
+    "The camera stopped working. Close this screen and open it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kamera funktioniert nicht mehr. Schließe diese Ansicht und öffne sie erneut."
+          }
+        }
+      }
+    },
+    "The camera works only while Resonance fills the screen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kamera funktioniert nur, wenn Resonance den ganzen Bildschirm füllt."
+          }
+        }
+      }
+    },
+    "The comment and marks you wrote for this submission are deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Kommentar und deine Marken zu dieser Einreichung werden gelöscht."
+          }
+        }
+      }
+    },
+    "The database on this device could not be opened. Nothing has been deleted. Restart the device and open Resonance again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datenbank auf diesem Gerät konnte nicht geöffnet werden. Es wurde nichts gelöscht. Starte das Gerät neu und öffne Resonance erneut."
+          }
+        }
+      }
+    },
+    "The deletion could not be saved for sending. Sign in again and retry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Löschen konnte nicht vorgemerkt werden. Melde dich wieder an und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The device is full. The video is kept up to %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gerät ist voll. Das Video ist bis %@ erhalten."
+          }
+        }
+      }
+    },
+    "The device is too warm to film. Let it cool down." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gerät ist zu warm zum Filmen. Lass es abkühlen."
+          }
+        }
+      }
+    },
+    "The draft could not be saved on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Entwurf konnte auf diesem Gerät nicht gesichert werden."
+          }
+        }
+      }
+    },
+    "The earlier recording is kept in both cases." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die frühere Aufnahme bleibt in beiden Fällen erhalten."
+          }
+        }
+      }
+    },
+    "The entry and its recordings are deleted from this device. This cannot be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag und seine Aufnahmen werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen."
+          }
+        }
+      }
+    },
+    "The entry could not be deleted. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag konnte nicht gelöscht werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "The entry has already been submitted and cannot be changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag ist schon eingereicht und kann nicht mehr geändert werden."
+          }
+        }
+      }
+    },
+    "The entry has not been submitted, so it cannot get feedback." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag ist nicht eingereicht und kann deshalb keine Rückmeldung bekommen."
+          }
+        }
+      }
+    },
+    "The entry is not deleted on the server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag wird auf dem Server nicht gelöscht."
+          }
+        }
+      }
+    },
+    "The entry is not submitted and becomes a draft again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag wird nicht eingereicht und ist wieder ein Entwurf."
+          }
+        }
+      }
+    },
+    "The entry itself has to be sent first. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuerst muss der Eintrag selbst gesendet werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "The entry, its recordings and your reflection are deleted for good." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag, seine Aufnahmen und deine Reflexion werden endgültig gelöscht."
+          }
+        }
+      }
+    },
+    "The feedback could not be saved for sending. Sign in again and retry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rückmeldung konnte nicht zum Senden gesichert werden. Melde dich neu an und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The feedback is not on this device. Open the entry to load it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rückmeldung ist nicht auf diesem Gerät. Öffne den Eintrag, um sie zu laden."
+          }
+        }
+      }
+    },
+    "The feedback you wrote is deleted and does not reach the student." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die geschriebene Rückmeldung wird gelöscht und kommt nicht an."
+          }
+        }
+      }
+    },
+    "The link does not lead to a calendar." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Link führt zu keinem Kalender."
+          }
+        }
+      }
+    },
+    "The marks of one feedback belong to one recording. Send it, then write another for this recording." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Marken einer Rückmeldung gehören zu einer Aufnahme. Sende sie und schreib dann eine weitere zu dieser Aufnahme."
+          }
+        }
+      }
+    },
+    "The microphone is off. This video will have no sound." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Mikrofon ist aus. Dieses Video hat keinen Ton."
+          }
+        }
+      }
+    },
+    "The recording can be sent once the device is unlocked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme wird gesendet, sobald das Gerät entsperrt ist."
+          }
+        }
+      }
+    },
+    "The recording could not be loaded. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme konnte nicht geladen werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "The recording could not be started." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme konnte nicht gestartet werden."
+          }
+        }
+      }
+    },
+    "The recording ended at %@ because it reached the size limit. Everything up to there is saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme endete bei %@, weil sie die Höchstgröße erreicht hat. Alles bis dahin ist gesichert."
+          }
+        }
+      }
+    },
+    "The recording ended at %@ because of a call or another app. Everything up to there is saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme endete bei %@ wegen eines Anrufs oder einer anderen App. Alles bis dahin ist gesichert."
+          }
+        }
+      }
+    },
+    "The recording ended at %@ because the device could not store more. Everything up to there is saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme endete bei %@, weil das Gerät nicht mehr speichern konnte. Alles bis dahin ist gesichert."
+          }
+        }
+      }
+    },
+    "The recording ended at %@ because you left the app. Everything up to there is saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme endete bei %@, weil du die App verlassen hast. Alles bis dahin ist gesichert."
+          }
+        }
+      }
+    },
+    "The recording file is damaged or has an unsupported format. Remove it and record again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahmedatei ist beschädigt oder hat ein nicht unterstütztes Format. Entferne sie und nimm neu auf."
+          }
+        }
+      }
+    },
+    "The recording file is no longer on this device. Remove the recording and record again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahmedatei ist nicht mehr auf diesem Gerät. Entferne die Aufnahme und nimm neu auf."
+          }
+        }
+      }
+    },
+    "The recording is %@ long. Move the later marks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme ist %@ lang. Verschiebe die späteren Marken."
+          }
+        }
+      }
+    },
+    "The recording is on this device, but the entry could not be saved. Free some space, then choose “Keep as draft”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme ist auf diesem Gerät, aber der Eintrag konnte nicht gesichert werden. Gib etwas Speicher frei und wähle dann „Als Entwurf behalten“."
+          }
+        }
+      }
+    },
+    "The recording of %@ and its marks are deleted for good." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme von %@ und ihre Marken werden endgültig gelöscht."
+          }
+        }
+      }
+    },
+    "The recording stays on the server and may appear again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme bleibt auf dem Server und kann wieder erscheinen."
+          }
+        }
+      }
+    },
+    "The server cannot be reached. Try again in a few minutes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server ist nicht erreichbar. Versuche es in ein paar Minuten erneut."
+          }
+        }
+      }
+    },
+    "The server could not be reached. Everything is saved on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server war nicht erreichbar. Alles ist auf diesem Gerät gesichert."
+          }
+        }
+      }
+    },
+    "The server did not accept this change. Check the entry and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat diese Änderung nicht angenommen. Prüfe den Eintrag und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The server had a problem. Try again later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Server ist ein Fehler aufgetreten. Versuche es später erneut."
+          }
+        }
+      }
+    },
+    "The sign-in service of your institution is not available. Try again later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Anmeldedienst deiner Hochschule ist nicht verfügbar. Versuche es später erneut."
+          }
+        }
+      }
+    },
+    "The sign-in was declined." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung wurde abgelehnt."
+          }
+        }
+      }
+    },
+    "The student's marks could not be loaded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Marken aus der Aufnahme konnten nicht geladen werden"
+          }
+        }
+      }
+    },
+    "The submission changed after you loaded it. Discard this deletion, open the submission again and delete it there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einreichung hat sich geändert, nachdem du sie geladen hast. Verwirf diese Löschung, öffne die Einreichung noch einmal und lösche sie dort."
+          }
+        }
+      }
+    },
+    "The submission changed since you loaded it. Reload it and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einreichung hat sich geändert, seit du sie geladen hast. Lade sie neu und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The submission could not be loaded. Connect to the internet and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einreichung konnte nicht geladen werden. Verbinde dich mit dem Internet und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The submission could not be saved. Sign in again and retry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Einreichen konnte nicht gesichert werden. Melde dich neu an und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The submission is already on its way and cannot be taken back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eintrag ist schon unterwegs und kann nicht zurückgeholt werden."
+          }
+        }
+      }
+    },
+    "The submission is being deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einreichung wird gelöscht."
+          }
+        }
+      }
+    },
+    "The submission was deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einreichung wurde gelöscht."
+          }
+        }
+      }
+    },
+    "The teachers of %@ can see and hear this entry. You can no longer change or delete it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lehrenden von „%@“ können den Eintrag sehen und hören. Du kannst ihn nicht mehr ändern oder löschen."
+          }
+        }
+      }
+    },
+    "The teachers of %@ can see it now. Their feedback appears in this entry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lehrenden von „%@“ können den Eintrag jetzt sehen. Ihre Rückmeldung erscheint in diesem Eintrag."
+          }
+        }
+      }
+    },
+    "The video and your marks are deleted for good, for your teachers and on your devices. The entry and its feedback stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video und deine Marken werden endgültig gelöscht, für deine Lehrenden und auf deinen Geräten. Der Eintrag und die Rückmeldungen dazu bleiben."
+          }
+        }
+      }
+    },
+    "The video could not be made smaller. Keep the app open, check the free space and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video konnte nicht verkleinert werden. Lass die App geöffnet, prüfe den freien Speicher und versuche es erneut."
+          }
+        }
+      }
+    },
+    "The video could not be saved. Film it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video konnte nicht gesichert werden. Filme es noch einmal."
+          }
+        }
+      }
+    },
+    "The video of %@ and its marks are deleted for good." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video von %@ und seine Marken werden endgültig gelöscht."
+          }
+        }
+      }
+    },
+    "The video reached its size limit at %@. Everything up to there is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video hat bei %@ die Höchstgröße erreicht. Alles bis dahin ist erhalten."
+          }
+        }
+      }
+    },
+    "There is a sign-in from an earlier installation, but no entries or recordings are stored on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt eine Anmeldung von einer früheren Installation, aber auf diesem Gerät sind keine Einträge oder Aufnahmen gespeichert."
+          }
+        }
+      }
+    },
+    "There is no connection. It is sent as soon as you are online." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keine Verbindung. Gesendet wird, sobald du online bist."
+          }
+        }
+      }
+    },
+    "There is no course to export from." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt keinen Kurs zum Exportieren."
+          }
+        }
+      }
+    },
+    "There is no feedback yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch keine Rückmeldung."
+          }
+        }
+      }
+    },
+    "There is no recording yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt noch keine Aufnahme."
+          }
+        }
+      }
+    },
+    "This account is not set up here. Contact your course administrator." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto ist hier nicht eingerichtet. Wende dich an die Kursverwaltung."
+          }
+        }
+      }
+    },
+    "This could not be completed. Unlock the device and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das hat nicht geklappt. Entsperre das Gerät und versuche es erneut."
+          }
+        }
+      }
+    },
+    "This could not be sent. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das konnte nicht gesendet werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "This could not be sent. Try again. (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das konnte nicht gesendet werden. Versuche es erneut. (%@)"
+          }
+        }
+      }
+    },
+    "This device has no camera that can be used. Import a video instead." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät hat keine nutzbare Kamera. Importiere stattdessen ein Video."
+          }
+        }
+      }
+    },
+    "This device holds the work of another account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät liegen Daten eines anderen Kontos"
+          }
+        }
+      }
+    },
+    "This entry has no recording any more." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Eintrag hat keine Aufnahme mehr."
+          }
+        }
+      }
+    },
+    "This entry no longer exists on the server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Eintrag gibt es auf dem Server nicht mehr."
+          }
+        }
+      }
+    },
+    "This entry was changed on another device. Open it to choose a version." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Eintrag wurde auf einem anderen Gerät geändert. Öffne ihn, um eine Fassung zu wählen."
+          }
+        }
+      }
+    },
+    "This recording no longer exists." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aufnahme gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This sign-in took too long. Sign in again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung hat zu lange gedauert. Melde dich erneut an."
+          }
+        }
+      }
+    },
+    "This submission has no recording." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einreichung hat keine Aufnahme."
+          }
+        }
+      }
+    },
+    "This version of the app was built without the address of your institution’s server. Ask whoever gave you the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version der App wurde ohne die Serveradresse deiner Hochschule erstellt. Wende dich an die Stelle, von der du die App hast."
+          }
+        }
+      }
+    },
+    "This video cannot be read. Choose another file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video kann nicht gelesen werden. Wähle eine andere Datei."
+          }
+        }
+      }
+    },
+    "This video is too long, even in lower quality. It has %lld minutes. Import a shorter part." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video ist mit %lld Minuten auch in geringerer Qualität zu lang. Importiere einen kürzeren Ausschnitt."
+          }
+        }
+      }
+    },
+    "This work exists only here. Deleting it cannot be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Arbeit gibt es nur hier. Das Löschen lässt sich nicht rückgängig machen."
+          }
+        }
+      }
+    },
+    "Time of mark %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit der Marke %@"
+          }
+        }
+      }
+    },
+    "To" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis"
+          }
+        }
+      }
+    },
+    "To give this entry up, open it and delete it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um diesen Eintrag aufzugeben, öffne und lösche ihn."
+          }
+        }
+      }
+    },
+    "To give this recording up, remove it in the entry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um diese Aufnahme aufzugeben, entferne sie im Eintrag."
+          }
+        }
+      }
+    },
+    "To review" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offen"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute"
+          }
+        }
+      }
+    },
+    "Tomorrow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgen"
+          }
+        }
+      }
+    },
+    "Too long to send: %lld of %lld characters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu lang zum Senden: %lld von %lld Zeichen"
+          }
+        }
+      }
+    },
+    "Too many requests at once. Wait a moment and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Anfragen auf einmal. Warte einen Moment und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Too many sign-ins from this network. Wait a minute and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu viele Anmeldungen aus diesem Netz. Warte eine Minute und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Transfer status" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übertragung"
+          }
+        }
+      }
+    },
+    "Transferred" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übertragen"
+          }
+        }
+      }
+    },
+    "Transition" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übergang"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Use at most %lld marks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es sind höchstens %lld Marken möglich."
+          }
+        }
+      }
+    },
+    "Use at most 30 tags of at most 100 characters each." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwende höchstens 30 Schlagwörter mit je höchstens 100 Zeichen."
+          }
+        }
+      }
+    },
+    "Use video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video verwenden"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
+    "Video %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video %lld"
+          }
+        }
+      }
+    },
+    "Video saved, %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video gesichert, %@"
+          }
+        }
+      }
+    },
+    "Waiting for a connection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf eine Verbindung"
+          }
+        }
+      }
+    },
+    "Waiting to send" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf Senden"
+          }
+        }
+      }
+    },
+    "What are you practising?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woran übst du?"
+          }
+        }
+      }
+    },
+    "What did you notice?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was ist dir aufgefallen?"
+          }
+        }
+      }
+    },
+    "What do you want to work on?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woran möchtest du arbeiten?"
+          }
+        }
+      }
+    },
+    "What is waiting stays on this device and is sent when you sign in here again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was noch wartet, bleibt auf diesem Gerät und wird gesendet, wenn du dich hier wieder anmeldest."
+          }
+        }
+      }
+    },
+    "What should happen to the video?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was soll mit dem Video geschehen?"
+          }
+        }
+      }
+    },
+    "What was not sent is saved on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was nicht gesendet wurde, ist auf diesem Gerät gesichert."
+          }
+        }
+      }
+    },
+    "What will you teach?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was unterrichtest du?"
+          }
+        }
+      }
+    },
+    "Whole room" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganzer Raum"
+          }
+        }
+      }
+    },
+    "Withdraw this video?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video zurückziehen?"
+          }
+        }
+      }
+    },
+    "Withdraw video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video zurückziehen"
+          }
+        }
+      }
+    },
+    "Withdrawal of a video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückziehen eines Videos"
+          }
+        }
+      }
+    },
+    "Work that was never sent may be lost" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie gesendete Arbeit kann verloren gehen"
+          }
+        }
+      }
+    },
+    "Write a comment to send." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib zum Senden einen Kommentar."
+          }
+        }
+      }
+    },
+    "Write another" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere schreiben"
+          }
+        }
+      }
+    },
+    "Write down a goal first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib zuerst ein Ziel auf."
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestern"
+          }
+        }
+      }
+    },
+    "You are no longer in the course of this entry, so it cannot be sent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist nicht mehr im Kurs dieses Eintrags, deshalb kann er nicht gesendet werden."
+          }
+        }
+      }
+    },
+    "You are no longer signed in. Sign in again to export." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist nicht mehr angemeldet. Melde dich wieder an, um zu exportieren."
+          }
+        }
+      }
+    },
+    "You are no longer signed in. Sign in again to save this entry." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist nicht mehr angemeldet. Melde dich wieder an, um diesen Eintrag zu sichern."
+          }
+        }
+      }
+    },
+    "You are offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline"
+          }
+        }
+      }
+    },
+    "You are offline. Connect to the internet and sign in again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Verbinde dich mit dem Internet und melde dich erneut an."
+          }
+        }
+      }
+    },
+    "You are offline. Earlier feedback is shown when you are connected again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Frühere Rückmeldungen erscheinen, sobald du wieder verbunden bist."
+          }
+        }
+      }
+    },
+    "You are offline. Everything is saved on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Alles ist auf diesem Gerät gesichert."
+          }
+        }
+      }
+    },
+    "You are offline. The entry is sent as soon as there is a connection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Der Eintrag wird gesendet, sobald es eine Verbindung gibt."
+          }
+        }
+      }
+    },
+    "You are offline. The recording plays when you are connected again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Die Aufnahme lässt sich abspielen, sobald du wieder verbunden bist."
+          }
+        }
+      }
+    },
+    "You are offline. This is the feedback saved on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Das ist die auf diesem Gerät gesicherte Rückmeldung."
+          }
+        }
+      }
+    },
+    "You are offline. Try again when you are connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist offline. Versuche es erneut, sobald du verbunden bist."
+          }
+        }
+      }
+    },
+    "You can still withdraw a video later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Video kannst du später noch zurückziehen."
+          }
+        }
+      }
+    },
+    "You could not be signed out. Unlock the device and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Abmeldung hat nicht geklappt. Entsperre das Gerät und versuche es erneut."
+          }
+        }
+      }
+    },
+    "You do not have access to this entry any more. Ask the course teacher." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast keinen Zugriff mehr auf diesen Eintrag. Frage die Lehrperson des Kurses."
+          }
+        }
+      }
+    },
+    "You no longer have access to this recording." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast keinen Zugriff mehr auf diese Aufnahme."
+          }
+        }
+      }
+    },
+    "You practise in this course" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du übst in diesem Kurs"
+          }
+        }
+      }
+    },
+    "You teach this course" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du unterrichtest diesen Kurs"
+          }
+        }
+      }
+    },
+    "Your changes are lost, and the entry goes back to the version on the server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Änderungen gehen verloren, und der Eintrag hat wieder den Stand vom Server."
+          }
+        }
+      }
+    },
+    "Your changes here have not been sent. Take the other version, or keep yours as a new draft. Recordings are not copied into the new draft." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Änderungen hier wurden nicht gesendet. Übernimm die andere Fassung oder behalte deine als neuen Entwurf. Aufnahmen werden nicht in den neuen Entwurf kopiert."
+          }
+        }
+      }
+    },
+    "Your course" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Kurs"
+          }
+        }
+      }
+    },
+    "Your entries cannot be opened" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Einträge lassen sich nicht öffnen"
+          }
+        }
+      }
+    },
+    "Your entries could not be opened" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Einträge konnten nicht geöffnet werden"
+          }
+        }
+      }
+    },
+    "Your entries stay on this device for your next sign-in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Einträge bleiben für die nächste Anmeldung auf diesem Gerät."
+          }
+        }
+      }
+    },
+    "Your feedback is ready." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Rückmeldung ist da."
+          }
+        }
+      }
+    },
+    "Your goal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Ziel"
+          }
+        }
+      }
+    },
+    "Your marks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Marken"
+          }
+        }
+      }
+    },
+    "Your reflection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Reflexion"
+          }
+        }
+      }
+    },
+    "Your reflection could not be saved. Try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Reflexion konnte nicht gesichert werden. Versuche es erneut."
+          }
+        }
+      }
+    },
+    "Your reflection, optional" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Reflexion, optional"
+          }
+        }
+      }
+    },
+    "Your saved sign-in could not be read. Unlock the device, restart the app and sign in again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine gespeicherte Anmeldung konnte nicht gelesen werden. Entsperre das Gerät, starte die App neu und melde dich wieder an."
+          }
+        }
+      }
+    },
+    "Your session has ended. Sign in again to continue." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sitzung ist beendet. Melde dich wieder an."
+          }
+        }
+      }
+    },
+    "Your session has ended. Sign in again; your entries are still here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Sitzung ist beendet. Melde dich wieder an, deine Einträge sind noch da."
+          }
+        }
+      }
+    },
+    "Your sign-in could not be saved on this device. Unlock the device and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Anmeldung konnte auf diesem Gerät nicht gesichert werden. Entsperre das Gerät und versuche es erneut."
+          }
+        }
+      }
+    },
+    "Your teacher adds you to a course. Pull down the course list to check again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lehrperson nimmt dich in einen Kurs auf. Zieh die Kursliste nach unten, um erneut nachzusehen."
+          }
+        }
+      }
+    },
+    "Your teachers can still see the video." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lehrenden können das Video weiterhin sehen."
+          }
+        }
+      }
+    },
+    "Your teachers cannot see it yet. It is sent as soon as there is a connection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lehrenden sehen den Eintrag noch nicht. Er wird gesendet, sobald es eine Verbindung gibt."
+          }
+        }
+      }
+    },
+    "Your teachers cannot see it yet. Keep Resonance open until everything is sent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lehrenden sehen den Eintrag noch nicht. Lass Resonance geöffnet, bis alles gesendet ist."
+          }
+        }
+      }
+    },
+    "Your teachers cannot see it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Lehrenden sehen den Eintrag nicht."
+          }
+        }
+      }
+    },
+    "Your unsent changes to this entry are deleted from this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine nicht gesendeten Änderungen an diesem Eintrag werden von diesem Gerät gelöscht."
+          }
+        }
+      }
+    },
+    "of %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "von %@"
+          }
+        }
+      }
+    },
+    "“Stop and save” replaces the earlier recording. If this one is interrupted, both are kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Stoppen und sichern“ ersetzt die frühere Aufnahme. Wird diese unterbrochen, bleiben beide erhalten."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

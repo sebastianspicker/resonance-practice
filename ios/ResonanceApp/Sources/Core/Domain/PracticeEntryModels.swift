@@ -32,11 +32,11 @@ enum CaptureProfile: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .roomOverview: return "Room Overview"
-        case .teacherLearner: return "Teacher + Learners"
-        case .instrumentCloseup: return "Instrument Close-up"
-        case .ensembleGroup: return "Ensemble Group"
-        case .groupWork: return "Group Work"
+        case .roomOverview: return String(localized: "Whole room")
+        case .teacherLearner: return String(localized: "Teacher and learners")
+        case .instrumentCloseup: return String(localized: "Instrument close-up")
+        case .ensembleGroup: return String(localized: "Ensemble")
+        case .groupWork: return String(localized: "Group work")
         }
     }
 }
@@ -58,17 +58,17 @@ enum CaptureMarkerKind: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .phaseSetup: return "Setup"
-        case .phaseModeling: return "Modeling"
-        case .phaseGuidedPractice: return "Guided Practice"
-        case .phaseStudentWork: return "Student Work"
-        case .phaseFeedback: return "Feedback"
-        case .phaseReflection: return "Reflection"
-        case .momentQuestion: return "Question"
-        case .momentMusicalModel: return "Musical Model"
-        case .momentStudentResponse: return "Student Response"
-        case .momentTransition: return "Transition"
-        case .privacyNote: return "Privacy Note"
+        case .phaseSetup: return String(localized: "Setting up")
+        case .phaseModeling: return String(localized: "Demonstration")
+        case .phaseGuidedPractice: return String(localized: "Guided practice")
+        case .phaseStudentWork: return String(localized: "Students at work")
+        case .phaseFeedback: return String(localized: "Feedback")
+        case .phaseReflection: return String(localized: "Reflection")
+        case .momentQuestion: return String(localized: "Question")
+        case .momentMusicalModel: return String(localized: "Musical example")
+        case .momentStudentResponse: return String(localized: "Student response")
+        case .momentTransition: return String(localized: "Transition")
+        case .privacyNote: return String(localized: "Privacy note")
         }
     }
 }
@@ -182,6 +182,23 @@ final class LocalPracticeEntry {
         self.artifacts = []
         self.feedback = []
         self.captureMarkers = []
+    }
+
+    /// Records the version that a command of this device produced. `serverVersion` names the server copy
+    /// on which the local content is based, so it never moves back and never skips a foreign change.
+    func adoptServerVersion(_ version: Int?) {
+        guard let version, version > serverVersion ?? 0 else { return }
+        serverVersion = version
+    }
+
+    /// Uploads raise the version by one. A larger step means another device changed the entry in
+    /// between: then the old version stays, and the next change is reported as a conflict.
+    func adoptVersionAfterUpload(_ version: Int) {
+        guard let serverVersion else {
+            self.serverVersion = version
+            return
+        }
+        if version == serverVersion + 1 { self.serverVersion = version }
     }
 
     var status: EntryStatus {

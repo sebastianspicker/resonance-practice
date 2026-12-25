@@ -42,7 +42,7 @@ export default [
     },
   },
   {
-    files: ['../scripts/**/*.js', '../scripts/**/*.mjs', 'scripts/**/*.js', 'scripts/**/*.mjs'],
+    files: ['**/scripts/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

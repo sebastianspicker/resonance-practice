@@ -35,7 +35,7 @@ struct SyncManagerComposition {
     }
 
     private static func makeTaskSession() -> URLSession {
-        let config = URLSessionConfiguration.default
+        let config = APIClient.privateConfiguration()
         config.waitsForConnectivity = true
         return URLSession(configuration: config)
     }
@@ -52,7 +52,7 @@ extension SyncManager {
             try KeychainStore.read("localDataOwnerId")
         },
         taskSession: URLSession? = nil,
-        processItemOverride: (@MainActor (SyncQueueItem, String) async throws -> Void)? = nil
+        triggerDelay: Duration = .seconds(1)
     ) {
         self.init(
             composition: SyncManagerComposition.make(
@@ -63,7 +63,7 @@ extension SyncManager {
                 taskSession: taskSession
             ),
             verifiedOwner: verifiedOwner,
-            processItemOverride: processItemOverride
+            triggerDelay: triggerDelay
         )
     }
 }

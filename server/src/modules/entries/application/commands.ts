@@ -186,22 +186,57 @@ export async function submitEntry(
       'Teaching lesson entries require an uploaded video artifact'
     );
   }
+  if (
+    entry.kind === 'teaching_lesson' &&
+    artifacts.some((artifact) => artifact.type === 'video' && !artifact.consentConfirmedAt)
+  ) {
+    throw new ApiError(
+      409,
+      ErrorCodes.CONSENT_REQUIRED,
+      'Every lesson video requires confirmed consent before submission'
+    );
+  }
   return bumpEntryVersion(tx, entry.id, { status: 'submitted' });
+}
+
+/** Lock a draft for its student owner without a version check, for idempotent commands. */
+export async function lockOwnedDraft(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  entryId: string,
+  action: string
+): Promise<PracticeEntry> {
+  const entry = await lockOwnedEntry(tx, userId, entryId, action);
+  if (entry.status !== 'draft') {
+    throw new ApiError(409, ErrorCodes.ENTRY_LOCKED, 'Only draft entries can be edited');
+  }
+  return entry;
+}
+
+/** Lock an entry in any status for its student owner, without a version check. */
+export async function lockOwnedEntry(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  entryId: string,
+  action: string
+): Promise<PracticeEntry> {
+  const entry = await lockEntry(tx, entryId);
+  await requireStudentOwner(tx, userId, entry, action);
+  return entry;
 }
 
 /**
  * Lock an entry, require its student owner, then require the optimistic
  * version. A stale version throws `EntryVersionConflictError`.
  */
-export async function lockOwnedEntryAtVersion(
+async function lockOwnedEntryAtVersion(
   tx: Prisma.TransactionClient,
   userId: string,
   entryId: string,
   baseVersion: number | undefined,
   action: string
 ): Promise<PracticeEntry> {
-  const entry = await lockEntry(tx, entryId);
-  await requireStudentOwner(tx, userId, entry, action);
+  const entry = await lockOwnedEntry(tx, userId, entryId, action);
   requireEntryVersion(entry, baseVersion);
   return entry;
 }

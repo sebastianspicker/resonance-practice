@@ -1,81 +1,72 @@
-import SwiftUI
+import Foundation
 
 extension EntryDetailView {
-  func formatTime(_ seconds: TimeInterval) -> String {
-    String(format: "%d:%02d", Int(seconds) / 60, Int(seconds) % 60)
-  }
-
-  func isPlaying(_ artifact: LocalArtifact) -> Bool {
-    player.isPlaying && playingArtifactID == artifact.id
-  }
-
-  func playbackButtonTitle(for artifact: LocalArtifact) -> String {
-    if isPlaying(artifact) { return "Stop" }
-    if playbackLoadingArtifactID == artifact.id { return "Loading…" }
-    return "Play"
-  }
+  func isCurrent(_ artifact: LocalArtifact) -> Bool { player.recordingID == artifact.id }
 
   func togglePlayback(for artifact: LocalArtifact) {
-    if isPlaying(artifact) {
-      playbackTask?.cancel()
-      player.stop()
-      playingArtifactID = nil
+    if isCurrent(artifact), player.errorMessage == nil {
+      player.togglePlayback()
+    } else {
+      play(artifact, from: 0)
+    }
+  }
+
+  /// Plays a recording from a position, for example from a mark in the teacher's feedback.
+  func play(_ artifact: LocalArtifact, from time: TimeInterval) {
+    guard !recorder.isRecording else { return }
+    if isCurrent(artifact), player.errorMessage == nil {
+      player.play(from: time)
       return
     }
-    beginPlayback(for: artifact)
+    load(artifact, at: time, thenPlay: true)
   }
 
-  func beginPlayback(for artifact: LocalArtifact) {
-    playbackTask?.cancel()
-    player.stop()
-    playingArtifactID = nil
-    playbackTask = Task { await startPlayback(for: artifact) }
-  }
-
-  func startPlayback(for artifact: LocalArtifact) async {
-    let artifactID = artifact.id
-    playbackLoadingArtifactID = artifactID
-    playbackErrorArtifactID = nil
-    playbackErrorMessage = nil
-    defer { if playbackLoadingArtifactID == artifactID { playbackLoadingArtifactID = nil } }
-    do {
-      let sourceURL = try await ArtifactPlaybackSourceResolver(apiClient: apiClient)
-        .resolve(artifact: artifact, accessToken: authManager.session?.accessToken)
-      guard !Task.isCancelled else { return }
-      guard player.play(url: sourceURL) else {
-        setPlaybackError(
-          player.playbackError ?? "Playback could not be started.", artifactID: artifactID)
-        return
-      }
-      playingArtifactID = artifactID
-    } catch {
-      guard !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
-      setPlaybackError(error.localizedDescription, artifactID: artifactID)
+  private func load(_ artifact: LocalArtifact, at time: TimeInterval, thenPlay: Bool) {
+    guard !recorder.isRecording else { return }
+    let source = RecordingSource(apiClient: apiClient, authManager: authManager)
+    let (id, path) = (artifact.id, artifact.localPath)
+    player.load(id, expectedDuration: TimeInterval(artifact.durationSeconds), at: time, thenPlay: thenPlay) {
+      try await source.url(artifactID: id, localPath: path)
     }
   }
 
-  func setPlaybackError(_ message: String, artifactID: String) {
-    playbackErrorArtifactID = artifactID
-    playbackErrorMessage = message
+  /// The recording that the marks of this feedback are about.
+  func recording(for feedback: LocalFeedback) -> LocalArtifact? {
+    // A recording that was withdrawn has no substitute: its marks fit no other one.
+    feedback.targetId == entry.id ? orderedArtifacts.first : entry.artifacts.first { $0.id == feedback.targetId }
   }
 
-  func playbackError(for artifact: LocalArtifact) -> String? {
-    if playbackErrorArtifactID == artifact.id { return playbackErrorMessage }
-    return playingArtifactID == artifact.id ? player.playbackError : nil
-  }
+  var orderedArtifacts: [LocalArtifact] { entry.artifacts.sorted { $0.createdAt < $1.createdAt } }
 
-  func captureMarkers(for artifact: LocalArtifact) -> [LocalCaptureMarker] {
-    entry.captureMarkers.filter { $0.artifactId == artifact.id }.sorted {
-      $0.timeSeconds == $1.timeSeconds
-        ? $0.createdAt < $1.createdAt : $0.timeSeconds < $1.timeSeconds
+  func seek(_ artifact: LocalArtifact, to time: TimeInterval) {
+    if isCurrent(artifact), player.errorMessage == nil {
+      player.seek(to: time)
+    } else {
+      load(artifact, at: time, thenPlay: false)
     }
   }
 
-  func feedbackStatusLabel(_ status: FeedbackStatus) -> String {
-    status.displayLabel
+  // MARK: - Marks
+
+  /// The feedback whose marks stand on the timeline of a recording: the chosen one, or else the newest.
+  func timelineFeedback(for artifact: LocalArtifact?) -> LocalFeedback? {
+    guard let artifact, shownMarks != .own else { return nil }
+    let candidates = entry.feedback
+      .filter { !$0.markers.isEmpty && recording(for: $0)?.id == artifact.id }
+      .sorted { $0.createdAt > $1.createdAt }
+    return candidates.first { shownMarks == .feedback($0.id) } ?? candidates.first
   }
 
-  func feedbackStatusColor(_ status: FeedbackStatus) -> Color {
-    status.tint
+  func timelineMarks(for artifact: LocalArtifact) -> [TimelineMark] {
+    timelineFeedback(for: artifact)?.timelineMarks ?? ownMarks(for: artifact)
+  }
+
+  /// Marks the student set while filming a lesson.
+  func ownMarks(for artifact: LocalArtifact) -> [TimelineMark] {
+    TimelineMark.lettered(
+      entry.captureMarkers.filter { $0.artifactId == artifact.id }.map { marker in
+        let note = marker.note.map { ": \($0)" } ?? ""
+        return (id: marker.id, timeSeconds: marker.timeSeconds, note: marker.kind.label + note)
+      })
   }
 }

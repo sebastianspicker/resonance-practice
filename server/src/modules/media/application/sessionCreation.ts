@@ -16,11 +16,20 @@ import {
 import { artifactSessionPayloadHash, artifactStagingKey } from './artifactIdentity.js';
 import { lockArtifactSessionIdentity } from './completionClaims.js';
 import { artifactCompletionClaimLeaseEnd } from './completionLease.js';
+import { expectedContentType } from './mediaValidation.js';
 import { artifactSessionCleanupAt, queueStorageDeletion } from './storageDeletion/schedule.js';
 import { assertArtifactSessionCapacity, lockArtifactQuotaIdentity } from './uploadQuota.js';
 import { presignUpload } from './uploadPresign.js';
 
-const MIN_USEFUL_PRESIGN_LIFETIME_SECONDS = 5;
+/**
+ * A storage service checks the upload URL when the transfer starts, so a slow
+ * line may finish long after it expired. Completion stays possible for this long.
+ */
+const COMPLETION_WINDOW_MS = 3 * 60 * 60_000;
+
+function sessionExpiry(now: Date): Date {
+  return new Date(now.getTime() + config.s3.presignTtlSeconds * 1000 + COMPLETION_WINDOW_MS);
+}
 
 export type ArtifactSessionCreate = {
   userId: string;
@@ -31,6 +40,7 @@ export type ArtifactSessionCreate = {
   durationSeconds: number;
   sizeBytes: number;
   checksumSha256: string;
+  consentConfirmedAt: Date | null;
   baseVersion: number;
 };
 
@@ -83,6 +93,12 @@ async function prepareExistingArtifactSession(
   });
   const entry = await lockEntry(tx, current.artifact.entryId);
   await requireStudentOwner(tx, input.userId, entry, 'upload artifacts');
+  if (input.consentConfirmedAt && !current.artifact.consentConfirmedAt) {
+    current.artifact = await tx.artifact.update({
+      where: { id: current.artifactId },
+      data: { consentConfirmedAt: input.consentConfirmedAt },
+    });
+  }
   if (current.completedAt) {
     return {
       session: current,
@@ -131,6 +147,7 @@ async function prepareNewArtifactSession(
       type: input.type,
       durationSeconds: input.durationSeconds,
       expectedSizeBytes: input.sizeBytes,
+      consentConfirmedAt: input.consentConfirmedAt,
       storageKey,
       uploadState: 'uploading',
       uploadExpiresAt: expiresAt,
@@ -196,8 +213,7 @@ export async function createArtifactSession(
 ) {
   const hash = artifactSessionPayloadHash(input);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + config.s3.presignTtlSeconds * 1000);
-  const prepared = await prepareArtifactSession(prisma, input, hash, now, expiresAt);
+  const prepared = await prepareArtifactSession(prisma, input, hash, now, sessionExpiry(now));
   if (prepared.completed) {
     return {
       sessionId: prepared.session.id,
@@ -209,7 +225,7 @@ export async function createArtifactSession(
       completed: true,
     };
   }
-  const contentType = prepared.artifact.type === 'video' ? 'video/mp4' : 'audio/m4a';
+  const contentType = expectedContentType(prepared.artifact.type);
   const signed = await prisma.$transaction(async (tx) => {
     await lockArtifactSessionIdentity(tx, prepared.session.id);
     let session = await tx.artifactUploadSession.findUniqueOrThrow({
@@ -230,15 +246,15 @@ export async function createArtifactSession(
         'Artifact completion is in progress; retry later'
       );
     }
-    let expiresInSeconds = Math.floor((session.expiresAt.getTime() - now.getTime()) / 1000);
-    if (expiresInSeconds < MIN_USEFUL_PRESIGN_LIFETIME_SECONDS) {
-      const expiresAt = new Date(now.getTime() + config.s3.presignTtlSeconds * 1000);
-      const rotated = await rotateStagingSession(tx, session.artifact.entryId, session, expiresAt);
+    const remainingMs = session.expiresAt.getTime() - now.getTime();
+    if (remainingMs < config.s3.presignTtlSeconds * 1000) {
+      const rotated = await rotateStagingSession(
+        tx,
+        session.artifact.entryId,
+        session,
+        sessionExpiry(now)
+      );
       session = { ...rotated.session, artifact: rotated.artifact };
-      expiresInSeconds = config.s3.presignTtlSeconds;
-    }
-    if (expiresInSeconds < 1) {
-      throw new ApiError(409, ErrorCodes.UPLOAD_RETRY_LATER, 'Artifact session is not uploadable');
     }
     const presigned = await presignUpload(
       s3,
@@ -250,7 +266,7 @@ export async function createArtifactSession(
         ChecksumSHA256: session.checksumSha256,
       }),
       session.expiresAt,
-      expiresInSeconds
+      config.s3.presignTtlSeconds
     );
     await tx.artifactUploadSession.update({
       where: { id: session.id },

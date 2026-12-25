@@ -19,10 +19,13 @@ extension APIClient {
 
   /// Executes a request and converts all HTTP failures into typed API or transport errors.
   func perform(_ request: URLRequest) async throws -> Data {
-    try await performResponse(request).data
+    try await Self.responseData(for: request, session: session, maxResponseBytes: maxResponseBytes)
   }
 
-  private func performResponse(_ request: URLRequest) async throws -> (data: Data, response: HTTPURLResponse) {
+  /// Not bound to the main actor, so a long page does not hold up scrolling or recording.
+  private nonisolated static func responseData(
+    for request: URLRequest, session: URLSession, maxResponseBytes: Int
+  ) async throws -> Data {
     let (bytes, response) = try await session.bytes(for: request)
     guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
     if http.expectedContentLength > maxResponseBytes {
@@ -48,7 +51,7 @@ extension APIClient {
       }
       throw URLError(.badServerResponse)
     }
-    return (data, http)
+    return data
   }
 
   func sendPage<Response: Decodable>(
@@ -78,10 +81,15 @@ extension APIClient {
     url: URL,
     method: String,
     body: Body?,
-    accessToken: String?
+    accessToken: String?,
+    timeout: TimeInterval? = nil
   ) async throws -> Response {
     var request = makeRequest(url: url, method: method, accessToken: accessToken)
-    if let body { request.httpBody = try JSONEncoder.apiEncoder.encode(body) }
+    if let timeout { request.timeoutInterval = timeout }
+    if let body {
+      request.httpBody = try JSONEncoder.apiEncoder.encode(body)
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    }
     return try JSONDecoder.apiDecoder.decode(Response.self, from: try await perform(request))
   }
 
@@ -91,7 +99,6 @@ extension APIClient {
     if let accessToken {
       request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
     }
-    if method != "GET" { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
     return request
   }
 }

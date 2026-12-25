@@ -10,7 +10,7 @@ READMEs.
 The repository pins Node.js 24 in `.nvmrc`; the server requires npm 10 or later.
 Local services need Docker with Docker Compose.
 
-iOS work needs macOS, Xcode with the iOS 17 SDK or later, `xcrun`, `xcodebuild`,
+iOS work needs macOS, Xcode 16 or later, `xcrun`, `xcodebuild`,
 `jq`, and an available iPhone Simulator. Strict Swift linting needs SwiftLint
 0.63.2, and the full local CI lane also verifies with the exact Swift 6.3.3
 toolchain.
@@ -21,6 +21,7 @@ From the repository root:
 
 ```bash
 cp server/.env.example server/.env
+printf '\nJWT_REFRESH_SECRET=%s\n' "$(openssl rand -base64 32)" >> server/.env
 docker compose -f infra/docker-compose.yml up -d
 
 cd server
@@ -37,7 +38,7 @@ defaults to `127.0.0.1:4000`; `GET /health` checks process liveness and
 `GET /ready` checks PostgreSQL and S3 availability.
 
 Open `ios/ResonanceApp/ResonanceApp.xcodeproj` and run the shared `ResonanceApp`
-scheme. To point a development launch at another credential-free HTTP(S) origin,
+scheme. To point a development launch at another credential-free HTTPS origin, or HTTP on localhost,
 set `RESONANCE_API_BASE` in the scheme environment; invalid values fall back to
 `http://localhost:4000`. The native callback is fixed at
 `resonance://auth-callback`, so the server's `APP_AUTH_REDIRECT_URI` must match
@@ -62,8 +63,8 @@ The bootstrap validates the fixture, starts PostgreSQL and S3 storage and waits
 for both to report healthy, installs server dependencies, applies migrations,
 and seeds mock records. API readiness is reported only when the API is already
 running. In the
-app, sign in through development login and use **Settings > Debug > Load Mock
-Demo Data**.
+app, sign in through development login and use **Settings > Debug > Load demo
+data**. It stays until **Clear demo data**.
 
 To remove only the guarded `demo_*` records from the loopback `resonance`
 database:
@@ -78,7 +79,7 @@ Run commands from the repository root unless the command changes directory.
 
 | Scope | Command | Notes |
 | --- | --- | --- |
-| Pure repository checks | `./scripts/verify-repository.sh` | Checks Node version, the v1 contract, fixtures, static demo, Markdown links and images, secrets, and committed build artifacts. |
+| Pure repository checks | `./scripts/verify-repository.sh` | Checks Node version, the v1 contract, iOS source layering, German and English texts, fixtures, static demo, Markdown links and images, secrets, and committed build artifacts. |
 | Server type-check | `cd server && npm run typecheck` | Checks `src`, `prisma`, and `benchmarks` without emitting. |
 | Server build | `cd server && npm run build` | Removes and recreates generated `server/dist/` from `src`. |
 | Server lint and quality | `cd server && npm run quality` | Runs ESLint, Knip, and cross-language duplication checks. |
@@ -87,7 +88,7 @@ Run commands from the repository root unless the command changes directory.
 | Swift analysis | `./scripts/lint-swift.sh analyze` | Builds Debug with the legacy Swift driver and screenshot declarations enabled, then runs the unused-declaration and unused-import analyzer rules; fails if no files were analyzed. |
 | iOS build | `./scripts/verify-ios.sh` | Runs the source-layer check, a Debug build through the shared scheme, and Release and screenshot-capture builds. |
 | Public Markdown links and images | `node scripts/validate-public-docs.mjs` | Checks repository containment, existence, and publication eligibility. Images need alt text. |
-| Full local CI | `./scripts/ci-local.sh --with-docker` | Provisions disposable services, runs the server and iOS lanes, and stops Compose on exit. |
+| Full local CI | `./scripts/ci-local.sh --with-docker` | Provisions disposable services, runs the server and iOS lanes, and stops the services again unless one was already running. |
 
 `./scripts/ci-local.sh` without `--with-docker` still needs a running Docker
 daemon for Compose validation, ShellCheck, and actionlint, but expects
@@ -102,13 +103,13 @@ The iOS verifier supports:
 - `IOS_DESTINATION` to select a simulator destination;
 - `IOS_TOOLCHAIN` and `IOS_EXPECTED_SWIFT_VERSION` for an alternate toolchain;
 - `IOS_DERIVED_DATA_PATH` to reuse a local build directory on focused reruns.
-  Use a separate directory for each Xcode version and Swift toolchain. This
-  CI keeps clean build directories.
+  Use a separate directory for each Xcode version and Swift toolchain. Without
+  it, every run uses a clean temporary directory, as CI does.
 
 GitHub CI runs the bundled and exact Swift compiler lanes as independent jobs.
 The aggregate `iOS Build` check succeeds only when both pass. The published
-server lane runs static checks, migrations, a build, and a live readiness probe;
-it does not include a behavioral test suite.
+server lane (`Server Tests`) runs static checks, migrations, a build, and a live
+readiness probe; it does not include a behavioral test suite.
 
 ## Performance checks
 
